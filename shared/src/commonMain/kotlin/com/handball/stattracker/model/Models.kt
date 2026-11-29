@@ -217,12 +217,15 @@ data class CoachGameStats(
     val timeoutId: Int
 )
 
+/** Name eines neuen, leeren Vereins, bis ihn ein Trainer im Vereins-Dialog ändert. */
+const val DEFAULT_CLUB_NAME = "Mein Verein"
+
 /**
  * Gesamter Datenbank-Snapshot für Offline-First-Persistenz und Backend-Synchronisation.
  */
 @Serializable
 data class DatabaseSnapshot(
-    val ownClubName: String = "HC Handball Löwen",
+    val ownClubName: String = DEFAULT_CLUB_NAME,
     val lastUpdatedEpochMillis: Long = 0L,
     val positions: List<Position> = emptyList(),
     val players: List<Player> = emptyList(),

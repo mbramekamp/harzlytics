@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS public.game_log (
 
 CREATE TABLE IF NOT EXISTS public.app_snapshots (
     snapshot_key TEXT PRIMARY KEY DEFAULT 'default',
-    own_club_name TEXT NOT NULL DEFAULT 'HC Handball Löwen',
+    own_club_name TEXT NOT NULL DEFAULT 'Mein Verein',
     last_updated_epoch_millis BIGINT NOT NULL DEFAULT 0,
     payload JSONB NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -399,7 +399,7 @@ BEGIN
 
     -- Ab hier: TRAINER oder ADMIN (Schreib-Sync)
     incoming_ts := COALESCE((incoming_snapshot->>'lastUpdatedEpochMillis')::BIGINT, 0);
-    incoming_club := COALESCE(incoming_snapshot->>'ownClubName', 'HC Handball Löwen');
+    incoming_club := COALESCE(incoming_snapshot->>'ownClubName', 'Mein Verein');
 
     SELECT * INTO existing_record
     FROM public.app_snapshots

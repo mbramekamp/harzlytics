@@ -85,7 +85,7 @@ private val BAR_FIELD_ACTIONS = listOf(
     FieldAction.ASSIST, FieldAction.TECHNICAL_FAULT, FieldAction.STEAL, FieldAction.BLOCK
 )
 
-/** Kurzname für Leiste und Bestätigung: "#7 Uscins-Hoffmann". */
+/** Kurzname für Leiste und Bestätigung: "#7 Muster". */
 internal fun Player.shortLabel(): String {
     val last = fullName.substringAfter(' ', fullName)
     return listOfNotNull(jerseyNumberHomeKit?.let { "#$it" }, last).joinToString(" ")
