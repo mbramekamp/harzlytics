@@ -393,7 +393,12 @@ private fun PlayerProfileDetailPanel(
     val gameHistory = remember(snapshot, player.playerId, seasonFilterId) {
         repository.getPlayerGameHistory(player.playerId, seasonFilterId, snapshot)
     }
-    val positionName = snapshot.positions.find { it.positionId == player.positionId }?.positionName ?: "Trainerstab"
+    // Ohne Position (z. B. aus dem nuLiga-Import) steht die Rolle da
+    val positionName = snapshot.positions.find { it.positionId == player.positionId }?.positionName ?: player.role.label
+    var showEditForm by remember(player.playerId) { mutableStateOf(false) }
+    if (showEditForm) {
+        EditPlayerForm(repository = repository, snapshot = snapshot, player = player, onDismiss = { showEditForm = false })
+    }
 
     Column(
         modifier = Modifier
@@ -457,6 +462,11 @@ private fun PlayerProfileDetailPanel(
                         }
                     }
 
+                    EditorOnly {
+                        IconButton(onClick = { showEditForm = true }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Kadereintrag bearbeiten")
+                        }
+                    }
                     if (isWideScreen) {
                         EditorOnly {
                             OutlinedButton(

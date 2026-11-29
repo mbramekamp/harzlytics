@@ -166,6 +166,43 @@ class HandballRepository(
         return player
     }
 
+    /**
+     * Stammdaten eines Kadereintrags ändern (Name, E-Mail, Rolle, Position, Trikotnummern).
+     * Staff hat weder Position noch Nummern. Ein Rollenwechsel ist gesperrt, solange die Person in einem Spiel
+     * auf dem Feld steht (sonst könnte die Regel 6+1 / 7+0 verletzt werden). Gibt false zurück, wenn nichts gespeichert wurde.
+     */
+    fun editPlayer(
+        playerId: Int,
+        firstName: String,
+        lastName: String,
+        email: String,
+        role: PlayerRole,
+        positionId: Int?,
+        jerseyHome: Int?,
+        jerseyAway: Int?
+    ): Boolean {
+        if (firstName.isBlank() || lastName.isBlank()) return false
+        var saved = false
+        mutate { state ->
+            val current = state.players.find { it.playerId == playerId } ?: return@mutate state
+            val onCourt = state.playerGames.any { it.playerId == playerId && it.isOnCourt }
+            if (role != current.role && onCourt) return@mutate state
+            val isStaff = role == PlayerRole.COACH
+            val updated = current.copy(
+                firstName = firstName.trim(),
+                lastName = lastName.trim(),
+                email = email.trim(),
+                role = role,
+                positionId = if (isStaff) null else positionId?.takeIf { id -> state.positions.any { it.positionId == id } },
+                jerseyNumberHomeKit = if (isStaff) null else jerseyHome,
+                jerseyNumberAwayKit = if (isStaff) null else jerseyAway
+            )
+            saved = true
+            state.copy(players = state.players.map { if (it.playerId == playerId) updated else it })
+        }
+        return saved
+    }
+
     fun updatePlayer(updatedPlayer: Player) {
         mutate { state ->
             state.copy(players = state.players.map { if (it.playerId == updatedPlayer.playerId) updatedPlayer else it })
