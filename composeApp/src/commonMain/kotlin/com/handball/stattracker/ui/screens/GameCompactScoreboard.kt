@@ -198,7 +198,7 @@ internal fun CompactScoreboard(
                 if (isEditMode) {
                     FilledIconButton(
                         onClick = onToggleClockRunning,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(40.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = if (isClockRunning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                             contentColor = if (isClockRunning) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onTertiary

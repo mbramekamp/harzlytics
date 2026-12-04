@@ -179,18 +179,19 @@ internal fun MainAppContent(
             color = MaterialTheme.colorScheme.background
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val isWideScreen = maxWidth >= 700.dp
+                // Ab 600 dp (Tablet hochkant, Material "medium") Seitenleiste statt unterer Leiste
+                val isWideScreen = maxWidth >= 600.dp
                 val narrowPhone = maxWidth < 360.dp
+                // Schmales Tablet: im Header nur das Konto-Symbol statt Name und Rolle
+                val compactHeader = maxWidth < 840.dp
                 SideEffect { isWideScreenLayout = isWideScreen }
-
-                // Auf Desktop/Tablet: Falls kein Spieler gewählt ist, ersten vorwählen für Master-Detail
-                LaunchedEffect(isWideScreen, snapshot.players) {
-                    if (isWideScreen && selectedPlayerId == null && snapshot.players.isNotEmpty()) {
-                        selectedPlayerId = snapshot.players.firstOrNull()?.playerId
-                    }
-                }
+                // Übersicht, Tabelle und Saisonliste werden auf sehr breiten Bildschirmen nicht beliebig breit
+                val limitContentWidth = currentScreen == MainNavScreen.HOME_DASHBOARD ||
+                    currentScreen == MainNavScreen.STANDINGS ||
+                    (currentScreen == MainNavScreen.SEASON && selectedGameId == null)
 
                 if (isWideScreen) {
+                    // Android zeichnet randlos: Statusleiste, Navigationsleiste und Kamera-Aussparung freihalten
                     Row(modifier = Modifier.fillMaxSize()) {
                         SideNavigationRail(
                             currentScreen = currentScreen,
@@ -207,7 +208,14 @@ internal fun MainAppContent(
                         )
                         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom)
+                                )
+                        ) {
                             DesktopHeader(
                                 title = staticHeaderTitle,
                                 seasonPicker = if (showSeasonPicker) {
@@ -218,10 +226,19 @@ internal fun MainAppContent(
                                 profile = profile,
                                 email = email,
                                 offline = offline,
+                                compact = compactHeader,
                                 onOpenAccount = { showAccount = true }
                             )
 
-                            Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
+                            Box(
+                                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .then(if (limitContentWidth) Modifier.widthIn(max = 1120.dp) else Modifier)
+                                        .fillMaxSize()
+                                ) {
                                 MainContentRouter(
                                     currentScreen = currentScreen,
                                     repository = repository,
@@ -244,6 +261,7 @@ internal fun MainAppContent(
                                     onNavigateToStandings = { currentScreen = MainNavScreen.STANDINGS },
                                     onOpenModal = openModal
                                 )
+                                }
                             }
                         }
                     }
@@ -442,10 +460,12 @@ private fun DesktopHeader(
     profile: UserProfile,
     email: String,
     offline: Boolean,
+    /** Schmales Tablet: Konto nur als Symbol, damit Titel und Saison-Menü Platz haben. */
+    compact: Boolean,
     onOpenAccount: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(72.dp).padding(start = 28.dp, end = 16.dp),
+        modifier = Modifier.fillMaxWidth().height(72.dp).padding(start = if (compact) 20.dp else 28.dp, end = if (compact) 8.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Titel nimmt den Platz links vom Konto ein und überlappt es nie
@@ -459,6 +479,16 @@ private fun DesktopHeader(
         seasonPicker?.invoke()
         Spacer(Modifier.width(8.dp))
         SyncIndicator(syncState, onSync)
+        if (compact) {
+            IconButton(onClick = onOpenAccount) {
+                Icon(
+                    imageVector = Icons.Default.AccountCircle,
+                    contentDescription = "Konto",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            return@Row
+        }
         Spacer(Modifier.width(4.dp))
         TextButton(
             onClick = onOpenAccount,
@@ -489,12 +519,17 @@ private fun SideNavigationRail(
     onSelectScreen: (MainNavScreen) -> Unit,
     onOpenPlusMenu: () -> Unit
 ) {
+    // Fläche bis unter die Systemleisten, Inhalt mit Abstand davon (Breite wächst um eine Aussparung links)
     Surface(
-        modifier = Modifier.width(88.dp).fillMaxHeight(),
+        modifier = Modifier.fillMaxHeight(),
         color = MaterialTheme.colorScheme.surface
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(vertical = 20.dp, horizontal = 8.dp),
+            modifier = Modifier
+                .fillMaxHeight()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+                .width(88.dp)
+                .padding(vertical = 20.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

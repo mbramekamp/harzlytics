@@ -71,6 +71,8 @@ fun DashboardScreen(
             .take(4)
     }
 
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val twoColumns = maxWidth >= 720.dp
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -109,8 +111,8 @@ fun DashboardScreen(
             }
         }
 
-        // Letzte Spiele & Top-Scorer (nebeneinander auf breiten Bildschirmen)
-        if (isWideScreen) {
+        // Letzte Spiele & Top-Scorer nebeneinander, sobald beide Karten ohne abgeschnittene Namen passen
+        if (isWideScreen && twoColumns) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -124,6 +126,7 @@ fun DashboardScreen(
         }
 
         Spacer(Modifier.height(16.dp))
+    }
     }
 }
 

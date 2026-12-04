@@ -31,13 +31,17 @@ class ScreenshotTest {
 
     private fun render(
         name: String, width: Int, height: Int, density: Float, dark: Boolean, screen: MainNavScreen,
-        gameId: Int? = null, role: UserRole = UserRole.ADMIN, playerId: Int? = null, ownPlayerId: Int? = null
+        gameId: Int? = null, role: UserRole = UserRole.ADMIN, playerId: Int? = null, ownPlayerId: Int? = null,
+        editGame: Boolean = false
     ) {
         val repo = HandballRepository(persistLocally = false, canEdit = role != UserRole.SPIELER)
         repo.replaceSnapshot(DemoDataSeed.createDemoSnapshot())
         // width/height sind in dp; die Szene misst in Pixeln
         val scene = ImageComposeScene((width * density).toInt(), (height * density).toInt(), Density(density)) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalUserRole provides role) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalUserRole provides role,
+                com.handball.stattracker.ui.screens.LocalGameStartsInEditMode provides editGame
+            ) {
                 MainAppContent(
                     repository = repo,
                     darkTheme = dark,
@@ -83,6 +87,43 @@ class ScreenshotTest {
 
     @Test
     fun desktopLightGame() = render("desktop-hell-spiel", 1180, 1000, 1f, dark = false, screen = MainNavScreen.SEASON, gameId = DemoDataSeed.createDemoSnapshot().games.first { it.isOwnTeamGame }.gameId)
+
+    private val ownGameId = DemoDataSeed.createDemoSnapshot().games.first { it.isOwnTeamGame }.gameId
+
+    /** Mobil, Spiel im Bearbeiten-Modus (Erfassung am Spielfeldrand). */
+    @Test
+    fun mobileGameEdit() = render("mobil-hell-spiel-bearbeiten", 390, 1400, 2f, dark = false, screen = MainNavScreen.SEASON, gameId = ownGameId, editGame = true)
+
+    // Tablets (Dichte 2): 10" hochkant und quer, kleines Tablet hochkant (Grenze zur Seitenleiste) und quer
+    @Test
+    fun tabletPortraitHome() = render("tablet-hoch-home", 800, 1280, 2f, dark = false, screen = MainNavScreen.HOME_DASHBOARD)
+
+    @Test
+    fun tabletPortraitRoster() = render("tablet-hoch-kader", 800, 1280, 2f, dark = false, screen = MainNavScreen.ROSTER, playerId = 4)
+
+    @Test
+    fun tabletPortraitGameEdit() = render("tablet-hoch-spiel-bearbeiten", 800, 1280, 2f, dark = false, screen = MainNavScreen.SEASON, gameId = ownGameId, editGame = true)
+
+    @Test
+    fun tabletLandscapeGame() = render("tablet-quer-spiel", 1280, 800, 2f, dark = false, screen = MainNavScreen.SEASON, gameId = ownGameId)
+
+    @Test
+    fun tabletLandscapeGameEdit() = render("tablet-quer-spiel-bearbeiten", 1280, 800, 2f, dark = false, screen = MainNavScreen.SEASON, gameId = ownGameId, editGame = true)
+
+    @Test
+    fun tabletLandscapeStandings() = render("tablet-quer-tabelle", 1280, 800, 2f, dark = false, screen = MainNavScreen.STANDINGS)
+
+    @Test
+    fun tabletLandscapeRoster() = render("tablet-quer-kader", 1280, 800, 2f, dark = false, screen = MainNavScreen.ROSTER, playerId = 4)
+
+    @Test
+    fun smallTabletPortraitHome() = render("tablet-klein-hoch-home", 600, 960, 2f, dark = false, screen = MainNavScreen.HOME_DASHBOARD)
+
+    @Test
+    fun smallTabletLandscapeRoster() = render("tablet-klein-quer-kader", 960, 600, 2f, dark = false, screen = MainNavScreen.ROSTER, playerId = 4)
+
+    @Test
+    fun smallTabletLandscapeGame() = render("tablet-klein-quer-spiel", 960, 600, 2f, dark = false, screen = MainNavScreen.SEASON, gameId = ownGameId)
 
     @Test
     fun mobileLightGame() = render("mobil-hell-spiel", 390, 800, 2f, dark = false, screen = MainNavScreen.SEASON, gameId = DemoDataSeed.createDemoSnapshot().games.first { it.isOwnTeamGame }.gameId)

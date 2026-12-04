@@ -50,6 +50,9 @@ import kotlinx.coroutines.delay
  *   - Direkter 2-Klick-Wechsel zwischen rechter Bank-Spalte und linker Feld-Spalte
  *   - Eigener Tab 'Spielprotokoll & Torverlauf' für die chronologischen Game-Logs und den Torfolge-Graphen
  */
+/** Nur für Screenshot-Tests: ein geöffnetes Spiel startet direkt im Bearbeiten-Modus (wenn die Rolle es erlaubt). */
+internal val LocalGameStartsInEditMode = staticCompositionLocalOf { false }
+
 @Composable
 fun SeasonScreen(
     repository: HandballRepository,

@@ -48,6 +48,8 @@ internal fun SideBySideLineupAndBenchSection(
     snapshot: DatabaseSnapshot,
     game: Game,
     isSideBySide: Boolean,
+    /** Kennzahlen je Karte in einer Reihe (genug Spaltenbreite), sonst gruppiert wie mobil. */
+    wideCards: Boolean = isSideBySide,
     isEditMode: Boolean,
     autoSyncScore: Boolean,
     onCourtParticipants: List<Pair<PlayerGame, Player>>,
@@ -93,7 +95,7 @@ internal fun SideBySideLineupAndBenchSection(
             playerGame = pg,
             stats = stats,
             gameElapsedSeconds = game.elapsedSeconds,
-            isWideScreen = isSideBySide,
+            isWideScreen = wideCards,
             isEditMode = isEditMode,
             canSubstitute = canSubstitute,
             onOpenProfile = { onNavigateToPlayer(person.playerId) },
@@ -124,7 +126,7 @@ internal fun SideBySideLineupAndBenchSection(
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                if (isSideBySide) {
+                if (wideCards) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -282,7 +284,7 @@ internal fun SideBySideLineupAndBenchSection(
                             playerGame = pg,
                             stats = stats,
                             gameElapsedSeconds = game.elapsedSeconds,
-                            isWideScreen = isSideBySide,
+                            isWideScreen = wideCards,
                             isEditMode = isEditMode,
                             canSubstitute = canSubstitute,
                             onOpenProfile = { onNavigateToPlayer(person.playerId) },
@@ -399,7 +401,7 @@ internal fun SideBySideLineupAndBenchSection(
                             playerGame = pg,
                             stats = stats,
                             gameElapsedSeconds = game.elapsedSeconds,
-                            isWideScreen = isSideBySide,
+                            isWideScreen = wideCards,
                             isEditMode = isEditMode,
                             canSubstitute = canSubstitute,
                             onOpenProfile = { onNavigateToPlayer(person.playerId) },
@@ -419,7 +421,7 @@ internal fun SideBySideLineupAndBenchSection(
                             playerGame = pg,
                             stats = stats,
                             gameElapsedSeconds = game.elapsedSeconds,
-                            isWideScreen = isSideBySide,
+                            isWideScreen = wideCards,
                             isEditMode = isEditMode,
                             canSubstitute = canSubstitute,
                             onOpenProfile = { onNavigateToPlayer(person.playerId) },

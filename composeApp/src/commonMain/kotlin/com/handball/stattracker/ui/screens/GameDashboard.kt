@@ -60,7 +60,8 @@ internal fun GameInteractiveDashboard(
     onNavigateToPlayer: (Int) -> Unit
 ) {
     val canEdit = rememberCanEdit()
-    var isEditMode by remember(game.gameId) { mutableStateOf(false) }
+    val startInEditMode = LocalGameStartsInEditMode.current && canEdit
+    var isEditMode by remember(game.gameId) { mutableStateOf(startInEditMode) }
     var isClockRunning by remember(game.gameId) { mutableStateOf(false) }
     // 0 = Aufstellung: Feld (7) & Bank, 1 = Spielprotokoll & Torverlauf, 2 = Trainer & Auszeiten, 3 = Kader nominieren (nur im Edit-Modus)
     var activeTab by remember(game.gameId) { mutableStateOf(0) }
@@ -175,8 +176,10 @@ internal fun GameInteractiveDashboard(
         allPlayerParticipants.filter { (pg, _) -> pg.hasActiveSuspension(game.elapsedSeconds) }
     }
 
-    // Handy: Zeilen + feste Aktionsleiste statt großer Karten
-    val useMobileTracker = !isWideScreen && game.isOwnTeamGame
+    // Bearbeiten (Erfassung am Spielfeldrand) sieht auf dem Tablet aus wie auf dem Handy:
+    // kompakte Anzeigetafel, Reiter, Zeilen + feste Aktionsleiste statt großer Karten
+    val mobileStyle = !isWideScreen || isEditMode
+    val useMobileTracker = mobileStyle && game.isOwnTeamGame
     val selectedPair = trackedParticipants.find { it.second.playerId == selectedPlayerId }
         ?: onCourtParticipants.firstOrNull { it.second.role == PlayerRole.FIELD_PLAYER }
         ?: onCourtParticipants.firstOrNull()
@@ -188,7 +191,10 @@ internal fun GameInteractiveDashboard(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isSideBySideColumns = maxWidth >= 780.dp
+        val isSideBySideColumns = maxWidth >= 640.dp
+        // Breite einer Spalte: Kennzahlen je Karte in einer Reihe nur, wenn sie nicht abgeschnitten werden
+        val columnWidth = if (isSideBySideColumns) (maxWidth - 52.dp) / 2 else maxWidth - 36.dp
+        val wideCards = columnWidth >= 480.dp
 
         Column(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -200,7 +206,7 @@ internal fun GameInteractiveDashboard(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // 1. Anzeigetafel: Handy kompakt, Tablet/Desktop groß
-            if (!isWideScreen) CompactScoreboard(
+            if (mobileStyle) CompactScoreboard(
                 repository = repository,
                 snapshot = snapshot,
                 game = game,
@@ -249,7 +255,7 @@ internal fun GameInteractiveDashboard(
             } else {
                 // 2. Tab-Auswahl
                 val maxTabIdx = if (isEditMode) 3 else 2
-                if (isWideScreen) {
+                if (!mobileStyle) {
                     SecondaryTabRow(selectedTabIndex = activeTab.coerceIn(0, maxTabIdx)) {
                         Tab(
                             selected = activeTab == 0,
@@ -332,6 +338,7 @@ internal fun GameInteractiveDashboard(
                             snapshot = snapshot,
                             game = game,
                             isSideBySide = isSideBySideColumns,
+                            wideCards = wideCards,
                             isEditMode = isEditMode,
                             autoSyncScore = autoSyncScore,
                             onCourtParticipants = onCourtParticipants,

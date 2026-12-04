@@ -235,8 +235,8 @@ private fun StartingSevenSlotCard(
                     OutlinedButton(
                         onClick = onSwap,
                         enabled = canSwap,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier.height(30.dp)
+                        // Standardhöhe (40 dp) statt 30 dp: am Spielfeldrand mit dem Finger sicher zu treffen
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                     ) {
                         Icon(Icons.Default.SwapHoriz, contentDescription = "Tauschen", modifier = Modifier.size(18.dp))
                     }

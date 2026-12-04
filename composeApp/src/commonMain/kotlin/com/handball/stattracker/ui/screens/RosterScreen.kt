@@ -42,8 +42,40 @@ enum class PlayerProfileTab(val label: String) {
     PERFORMANCE("Performance & Ranking")
 }
 
+/** Liste und Profil nebeneinander erst ab dieser Breite; darunter wie mobil (Liste, dann Profil mit Zurück). */
+private val RosterMasterDetailMinWidth = 760.dp
+
+/** Profil-Kennzahlen in einer Reihe erst ab dieser Breite des Profils, sonst 2×2. */
+private val ProfileWideMinWidth = 720.dp
+
 @Composable
 fun RosterScreen(
+    repository: HandballRepository,
+    snapshot: DatabaseSnapshot,
+    selectedPlayerId: Int?,
+    isWideScreen: Boolean,
+    onSelectPlayer: (Int?) -> Unit,
+    onNavigateToGame: (Int) -> Unit,
+    onOpenNewPlayerDialog: () -> Unit,
+    onOpenNewTrainerDialog: () -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val masterDetail = isWideScreen && maxWidth >= RosterMasterDetailMinWidth
+        // Nebeneinander: ohne Auswahl den ersten Eintrag zeigen statt einer leeren Hälfte
+        LaunchedEffect(masterDetail, selectedPlayerId, snapshot.players) {
+            if (masterDetail && selectedPlayerId == null && snapshot.players.isNotEmpty()) {
+                onSelectPlayer(snapshot.players.first().playerId)
+            }
+        }
+        RosterScreenContent(
+            repository, snapshot, selectedPlayerId, masterDetail, onSelectPlayer,
+            onNavigateToGame, onOpenNewPlayerDialog, onOpenNewTrainerDialog
+        )
+    }
+}
+
+@Composable
+private fun RosterScreenContent(
     repository: HandballRepository,
     snapshot: DatabaseSnapshot,
     selectedPlayerId: Int?,
@@ -373,6 +405,30 @@ private fun RosterPersonRow(
 
 @Composable
 private fun PlayerProfileDetailPanel(
+    repository: HandballRepository,
+    snapshot: DatabaseSnapshot,
+    player: Player,
+    activeTab: PlayerProfileTab,
+    onSelectTab: (PlayerProfileTab) -> Unit,
+    isWideScreen: Boolean,
+    showBackButton: Boolean,
+    onBack: () -> Unit,
+    onSelectPlayer: (Int) -> Unit,
+    onNavigateToGame: (Int) -> Unit,
+    onDeleted: () -> Unit
+) {
+    // Die breite Variante richtet sich nach dem Platz des Profils, nicht des Fensters (Tablet quer neben der Liste)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        PlayerProfileDetailContent(
+            repository, snapshot, player, activeTab, onSelectTab,
+            isWideScreen = isWideScreen && maxWidth >= ProfileWideMinWidth,
+            showBackButton, onBack, onSelectPlayer, onNavigateToGame, onDeleted
+        )
+    }
+}
+
+@Composable
+private fun PlayerProfileDetailContent(
     repository: HandballRepository,
     snapshot: DatabaseSnapshot,
     player: Player,

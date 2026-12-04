@@ -44,7 +44,7 @@ fun SeasonPicker(
 
     Box(modifier) {
         TextButton(
-            modifier = if (compact) Modifier.height(30.dp) else Modifier,
+            modifier = if (compact) Modifier.height(36.dp) else Modifier,
             onClick = { expanded = true },
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
