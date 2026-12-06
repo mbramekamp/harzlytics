@@ -139,6 +139,30 @@ läuft. Nachdem das Statistik-, Aufstellungs- und Analyse-Kernsystem zunächst o
    - Interaktives Wurfbild & 9-Zonen-Tor-Matrix (*Shot Map & Goal Sectors*) für Feldspieler und Torhüter.
    - Gegner-Scouting-Profile & Team-Splits (1. vs. 2. Halbzeit, Heim vs. Auswärts).
    - Granulare Konfliktauflösung beim Backend-Sync & Android-SDK-Aktivierung.
+4. [ ] **Techn. Fehler aufschlüsseln (Pop-up mit Fehlerart)** *(geplant 2026-12-06, Reihenfolge 4 → 5 → 6: Punkt 5 nutzt die Aufschlüsselung)*:
+   - **Ablauf:** Tipp auf „Techn. F.“ (mobil `GameMobileTracker.kt`) bzw. „+“ bei „Tech. Fehler“ (große Karten `GamePlayerCards.kt`) öffnet ein Pop-up mit zwei Gruppen **Techn. Fehler** und **Passfehler**; ein Tipp auf die genaue Art bucht sofort und schließt (ein Tipp mehr als heute, kein „Speichern“). Abbrechen bucht nichts. Minus/Rückgängig nimmt den zuletzt gebuchten Fehler dieses Spielers zurück.
+   - **Fehlerarten (Vorschlag, vor Umsetzung mit dem Nutzer abstimmen):** Techn. Fehler: Schrittfehler, Prellfehler (Doppeldribbel), Stürmerfoul, Kreis betreten, Fuß, Zeitspiel/passives Spiel. Passfehler: Fehlpass, Fangfehler, Pass abgefangen. Jeweils „Sonstiges“ als Rest.
+   - **Datenmodell:** neues Enum `TechnicalFaultType(group: FaultGroup)` in `model/TrackerActions.kt` (`FaultGroup.TECHNICAL | PASS`, gespeichert als stabiler Text-Schlüssel, nicht als Ordinal). `FieldPlayerGameStats` bekommt `technicalMistakeDetails: Map<String, Int> = emptyMap()`; **`technicalMistakes` bleibt die Gesamtsumme** (Performance-Index, Rankings, Export, Profil rechnen unverändert). Alte Spiele ohne Details: Differenz Summe − Details zählt als „ohne Angabe“. `FieldAction.TECHNICAL_FAULT` erhält einen Parameter für die Art (z. B. `applyFault(s, type)` / `revertFault(s, type)`), die Invariante `sum(details) ≤ technicalMistakes` sichern Tests.
+   - **Speicher/Sync:** Snapshot-JSON trägt das Feld automatisch (Default = leer, alte Dateien laden weiter). SQLDelight `FIELD_PLAYER_GAMESTATS` + `supabase_schema.sql`: Spalte `technical_mistake_details JSONB NOT NULL DEFAULT '{}'` (idempotent `ADD COLUMN IF NOT EXISTS`) und in `sync_handball_snapshot` lesen/schreiben; `SupabaseSyncService` mappt das Feld. Nutzer muss das SQL danach im SQL-Editor einspielen (→ §6.4).
+   - **Anzeige:** Spielerkarte zeigt weiter die Summe; Aufschlüsselung im Spiel-„Statistik“-Tab (Punkt 5) und im Excel-Export (Spalten Techn./Pass). Profil optional später.
+   - **Tests:** `FieldActionTest`/`HandballRepositoryTest`: buchen, zurücknehmen, Summe = Details, alte Daten ohne Details, Rolle SPIELER bucht nichts. Screenshot-Test für das Pop-up (mobil/desktop, hell/dunkel).
+5. [ ] **Spiel-Zusammenfassung „Statistik“ im Spiel** *(geplant 2026-12-06)*:
+   - **Zweck:** Trainer sehen in der Halbzeit (und danach) auf einen Blick die Mannschaftswerte, um Stellschrauben zu finden. Sichtbar im Spiel in Ansicht **und** Bearbeiten (reine Anzeige; auch für Spieler lesbar, sofern der Nutzer nichts anderes entscheidet).
+   - **Logik (`:shared`, rein & getestet):** neue Klasse `repository/GameSummary.kt` mit `fun gameTeamSummary(snapshot, gameId): GameTeamSummary`, summiert über `playerGames` des Spiels:
+     - Wurfquote Feldspieler: Tore / Versuche und % (inkl. 7m, wie überall in der App).
+     - Techn. Fehler gesamt, dazu Techn. vs. Pass und die häufigsten Arten (aus Punkt 4).
+     - Torhüter: Paraden / (Paraden + Gegentore) und % (Summe aller TW des Spiels).
+     - 7m Feldspieler: verwandelt / geworfen und %; 7m Torhüter: gehalten / (gehalten + Gegentore 7m) und %.
+     - Prozent als ganze Zahl, bei 0 Versuchen „–“ statt 0 %. Hinweis: Gegentore ohne TW (7+0) sind keinem Torhüter zugeordnet → Quote nur aus TW-Werten, nicht aus dem Spielstand.
+   - **UI:** neuer Tab **„Statistik“** in `GameDashboard.kt` (Desktop `SecondaryTabRow` und mobil `ScrollableTabRow`; Tab-Indizes beachten, `Aufgebot` bleibt letzter Tab im Bearbeiten), Inhalt in neuer Datei `ui/screens/GameSummarySection.kt`: Kacheln im Stil von `ProfileStatGrid` („eine Kachel = ein Wert“, Paar groß + % darunter), mobil 2 Spalten, Desktop 4. Farben nur mit Bedeutung (Zahlen in Textfarbe).
+   - **Später (nicht Teil dieses Punkts):** Werte je Halbzeit trennen. Geht heute nicht, weil Feldspieler-Aktionen ohne Spielzeit gespeichert werden (nur Tore/Fehlwürfe/Paraden stehen im `GAME_LOG`); bräuchte einen Log-Eintrag je Aktion.
+   - **Tests:** `GameSummaryTest` (Quoten, 0 Versuche, mehrere TW, 7m getrennt) + Screenshot `spiel-statistik-*` (mobil/desktop, hell/dunkel).
+6. [ ] **Spielhistorie im Profil überarbeiten (mobile Web-App)** *(geplant 2026-12-06)*:
+   - **Befund:** `PlayerGameHistoryCard` in `RosterScreen.kt` zeigt Gegner, Ergebnis, Datum **+ Ort (Adresse)**, „+/- • Spielzeit“-Chip und die Spielwerte als kleine `bodySmall`-Paare (`GameValueRow`). Mobil bricht die Zeile Datum/Ort um, es entstehen Lücken, die eigentlichen Spielerwerte sind zu klein.
+   - **Neu:** Ort/Adresse entfällt (Desktop und mobil; Saisonname bleibt nur, wenn „Gesamt“ gewählt ist). Kopf: Gegner + S/U/N-Abzeichen + Ergebnis, darunter nur das Datum. Darunter die Spielerwerte **groß** in einer Kachelreihe (Wert in `titleMedium`/Barlow Semi Condensed, Label klein darunter), **HPI** (Performance-Index des Spiels) als erste Kachel. Feldspieler: HPI, Tore/Würfe, 7m, Assists, +/-, Spielzeit; weitere Werte > 0 (Steals, Blocks, Techn. Fehler, 2 Min) in einer zweiten Reihe. TW: HPI, Paraden/Gegentore + %, 7m gehalten, +/-, Spielzeit. Staff unverändert (Auszeiten). Abstände prüfen (Kartenpadding 14 → 12, Zeilenabstand 8 → 6) und zwei Varianten (`isWideScreen`) zu einer zusammenführen, wo möglich.
+   - **Logik:** `PlayerGameHistoryEntry` bekommt `performanceScore: Double` (berechnet in `getPlayerGameHistory` über `computeSingleGamePerformanceScore`, die gleiche Zahl wie im Performance-Tab-Graph) → kein Rechnen in der UI. Test, dass der Wert dem Graph-Punkt entspricht.
+   - **Offen mit dem Nutzer:** Beschriftung „HPI“ (Begriff des Nutzers) oder „Index“; im Performance-Tab heißt es bisher „Performance-Index“ → einheitlich machen.
+   - **Prüfen:** Screenshot `mobil-hell-spieler-profil` (bis zur Historie scrollen bzw. eigener Screenshot `profil-historie-mobil`) und echte PWA per Playwright bei 360/390 dp Breite.
 
 ---
 
@@ -180,6 +204,9 @@ läuft. Nachdem das Statistik-, Aufstellungs- und Analyse-Kernsystem zunächst o
 3. **Profil-Kennzahlen:** eine Kachel = ein Wert (`ui/screens/ProfileStatGrid.kt`, `profileStatTiles`); echte Paare (Tore / Würfe, 7-Meter, Paraden / Gegentore, Gegenstoßpässe) bleiben zusammen. Raster: Feldspieler 4 Spalten, TW/Staff 3, mobil 2.
 4. **Staff** bleibt als eigene Gruppe in der Kaderliste.
 5. Das "H"-Zeichen bleibt aus der mobilen Kopfzeile weg.
+
+### 6.2a Neu geplant (2026-12-06): Statistik-Features, Vorrang vor 6.3
+§5 Punkte 4–6: Techn. Fehler mit Pop-up aufschlüsseln → Spiel-Tab „Statistik“ (Mannschaftsquoten für die Halbzeit) → Spielhistorie im Profil ohne Adresse, größere Werte, HPI. Vor dem Start mit dem Nutzer klären: Liste der Fehlerarten (Punkt 4), Beschriftung „HPI“ (Punkt 6), ob Spieler den Statistik-Tab sehen (Punkt 5). Punkt 4 ändert `supabase_schema.sql` (neue Spalte) → Nutzer muss es danach einspielen.
 
 ### 6.3 Nächster geplanter Schritt: UI Phase 3 "Bewegung" (noch nicht begonnen)
 `AnimatedContent` zwischen den Haupt-Tabs (Überblenden + kurzes Schieben in Tab-Richtung), Liste → Detail (Kader, Spiel) nach vorn/zurück schieben, gleitender Indikator in der unteren Navigation, weiches Überblenden bei Hell/Dunkel (`animateColorAsState`), Dialoge blenden ein/skalieren, Zahlen (Spielstand) zählen kurz hoch. Auf dem Altgerät leicht halten (kurze Dauer, nur Verschieben/Überblenden, keine Layout-Animationen in `SeasonScreen`). Standbilder können Bewegung nicht prüfen: der Nutzer testet auf dem Handy. Die Navigation ist bisher ein `when(currentScreen)` in `MainContentRouter` (`HandballApp.kt`).
