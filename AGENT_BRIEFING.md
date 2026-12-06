@@ -146,6 +146,16 @@ läuft. Nachdem das Statistik-, Aufstellungs- und Analyse-Kernsystem zunächst o
 
 *Diesen Abschnitt zuerst lesen, wenn eine neue Session hier weiterarbeitet.*
 
+### ⚠️ Offene Aufgaben des Nutzers: zu Beginn der nächsten Session daran erinnern
+*(Auf Wunsch des Nutzers, 2026-12-06. Nachfragen, ob erledigt; danach diesen Block löschen.)*
+- [ ] **Supabase-Mail-Vorlagen umstellen** (Authentication → Emails → Templates). Grund: Der Standard-Link (`{{ .ConfirmationURL }}`) leitet ohne `redirect_to` auf `https://mbramekamp.github.io/` (ohne Pfad) weiter → 404, und iPhone-Link-Vorschauen verbrauchen ihn. Die App (seit `dba981b`) löst `token_hash` selbst ein.
+  - **Confirm signup** (Betreff z. B. „Harzlytics: E-Mail-Adresse bestätigen“):
+    `<p><a href="{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=email">E-Mail-Adresse bestätigen</a></p>`
+  - **Reset Password** (Betreff z. B. „Harzlytics: Passwort zurücksetzen“):
+    `<p><a href="{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=recovery">Neues Passwort festlegen</a></p>`
+  - Speichern, dann neu registrieren bzw. neuen Reset anfordern. Der Link in der Mail muss mit `https://mbramekamp.github.io/harzlytics/?token_hash=` beginnen (Link kopieren statt antippen). Site URL und Redirect URLs sind bereits richtig (`https://mbramekamp.github.io/harzlytics/`), SMTP läuft über ein Gmail-Konto mit App-Passwort.
+- [ ] **Sitzung beenden:** Am 2026-12-06 wurde ein echter Reset-Link (Access- und Refresh-Token) in den Chat kopiert. Einmal in der App „Abmelden“ (beendet alle Sitzungen) oder in Supabase → Users → „Sign out user“.
+
 ### 6.0 Welle 3: Profi-Look & Logo (Branch `design/professional-ui-logo`)
 - **Entscheidungen des Nutzers:** Markenfarbe = vertieftes Logo-Rot (`#C8102E`) statt Lila; Schrift Barlow (OFL) wird mitgeliefert.
 - **Gefundene Schwachstellen und Lösung:** Rahmen in Rahmen (Seitenleiste, Kopfzeile, Inhalt je umrandet; Karten in Karten) → bündige Seitenleiste mit Haarlinie, Kopfzeile ohne Box, weiße Flächen auf grauem Grund, Listen mit Trennlinien statt Kärtchen. Lila Schleier auf allen Flächen → neutrale Flächen. Zahlen in Markenfarbe → Textfarbe (Farbe nur mit Bedeutung). ISO-Daten → `DisplayFormat.date` ("18.10.2026"). Sieben Eckradien → drei. Zentrierter Titel in leerer Leiste → links. Großbuchstaben-Labels ("AUF DEM FELD", "TORHÜTER", "HEIM") → Satzschreibung. "1. Platz" unter "Tabellenplatz" → "1.". Neues Spiel hatte fest "2026-10-24" und "Löwen-Arena" als Vorgabe → heute bzw. Halle des letzten Heimspiels.
