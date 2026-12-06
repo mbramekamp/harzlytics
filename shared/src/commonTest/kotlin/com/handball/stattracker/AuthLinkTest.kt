@@ -59,4 +59,12 @@ class AuthLinkTest {
         assertEquals(base, AuthLink.pageAddress("$base?x=1#access_token=a"))
         assertEquals(base, AuthLink.pageAddress(base))
     }
+
+    @Test
+    fun codeLinksFromMailTemplate() {
+        assertEquals(AuthLink.Code("email", "abc123"), AuthLink.parse("$base?token_hash=abc123&type=email"))
+        val reset = assertIs<AuthLink.Code>(AuthLink.parse("$base?token_hash=xyz&type=recovery"))
+        assertTrue(reset.isRecovery)
+        assertEquals(AuthLink.Code("email", "h"), AuthLink.parse("$base?token_hash=h"))
+    }
 }

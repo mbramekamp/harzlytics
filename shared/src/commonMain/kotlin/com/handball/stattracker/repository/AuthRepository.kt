@@ -142,29 +142,37 @@ class AuthRepository(
     suspend fun start(link: AuthLink?) {
         val api = api
         if (api == null || link == null) return restore()
-        when (link) {
-            is AuthLink.Failed -> restoreWithMessage(link.message)
-            is AuthLink.Session -> try {
-                val user = api.fetchUser(link.accessToken)
-                val session = StoredAuthSession(
-                    accessToken = link.accessToken,
-                    refreshToken = link.refreshToken,
-                    expiresAtEpochSeconds = link.expiresAtEpochSeconds
-                        ?: (nowEpochSeconds() + (link.expiresInSeconds ?: 3600L)),
-                    userId = user.id,
-                    email = user.email
-                )
-                if (link.isRecovery) {
-                    SupabaseAuthSession.updateAccessToken(session.accessToken)
-                    _state.value = AuthState.PasswordRecovery(session)
-                } else {
-                    publish(session, api.fetchProfile(session.accessToken, session.userId))
+        try {
+            when (link) {
+                is AuthLink.Failed -> restoreWithMessage(link.message)
+                is AuthLink.Code -> openSession(api.verifyCode(link.type, link.tokenHash).toStoredSession(), link.isRecovery)
+                is AuthLink.Session -> {
+                    val user = api.fetchUser(link.accessToken)
+                    val session = StoredAuthSession(
+                        accessToken = link.accessToken,
+                        refreshToken = link.refreshToken,
+                        expiresAtEpochSeconds = link.expiresAtEpochSeconds
+                            ?: (nowEpochSeconds() + (link.expiresInSeconds ?: 3600L)),
+                        userId = user.id,
+                        email = user.email
+                    )
+                    openSession(session, link.isRecovery)
                 }
-            } catch (e: AuthRejectedException) {
-                restoreWithMessage(AuthLink.Failed("otp_expired").message)
-            } catch (e: Exception) {
-                restoreWithMessage("Supabase ist nicht erreichbar. Bitte prüfe deine Internetverbindung.")
             }
+        } catch (e: AuthRejectedException) {
+            restoreWithMessage(AuthLink.Failed("otp_expired").message)
+        } catch (e: Exception) {
+            restoreWithMessage("Supabase ist nicht erreichbar. Bitte prüfe deine Internetverbindung.")
+        }
+    }
+
+    private suspend fun openSession(session: StoredAuthSession, recovery: Boolean) {
+        val api = api ?: return
+        if (recovery) {
+            SupabaseAuthSession.updateAccessToken(session.accessToken)
+            _state.value = AuthState.PasswordRecovery(session)
+        } else {
+            publish(session, api.fetchProfile(session.accessToken, session.userId))
         }
     }
 

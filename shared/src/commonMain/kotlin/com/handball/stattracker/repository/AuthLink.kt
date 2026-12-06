@@ -15,6 +15,14 @@ sealed interface AuthLink {
         val isRecovery: Boolean get() = type == "recovery"
     }
 
+    /**
+     * Link aus einer Mail-Vorlage mit `{{ .TokenHash }}`: Erst die App löst den Code bei Supabase
+     * ein. So verbrauchen Link-Vorschauen und Mail-Scanner ihn nicht, und `redirect_to` spielt keine Rolle.
+     */
+    data class Code(val type: String, val tokenHash: String) : AuthLink {
+        val isRecovery: Boolean get() = type == "recovery"
+    }
+
     data class Failed(val code: String) : AuthLink {
         val message: String
             get() = if (code == "otp_expired") {
@@ -32,6 +40,9 @@ sealed interface AuthLink {
             val params = decodeParams(query) + decodeParams(fragment)
             val error = params["error_code"] ?: params["error"]
             if (!error.isNullOrBlank()) return Failed(error)
+            params["token_hash"]?.takeIf { it.isNotBlank() }?.let { hash ->
+                return Code(type = params["type"]?.takeIf { it.isNotBlank() } ?: "email", tokenHash = hash)
+            }
             val access = params["access_token"]?.takeIf { it.isNotBlank() } ?: return null
             val refresh = params["refresh_token"]?.takeIf { it.isNotBlank() } ?: return null
             return Session(

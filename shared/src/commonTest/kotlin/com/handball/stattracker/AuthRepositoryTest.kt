@@ -61,6 +61,13 @@ private class FakeAuthApi : AuthApi {
         if (linkRejected) throw AuthRejectedException("Token ungültig")
         return AuthUser("u1", "coach@club.de")
     }
+    var verifiedCodes = mutableListOf<Pair<String, String>>()
+    override suspend fun verifyCode(type: String, tokenHash: String): AuthTokens {
+        net()
+        if (linkRejected) throw AuthRejectedException("Token abgelaufen")
+        verifiedCodes += type to tokenHash
+        return AuthTokens("access-code", "refresh-code", now + 3600, "u1", "coach@club.de")
+    }
     override suspend fun updatePassword(accessToken: String, password: String) { net(); newPassword = password }
     override suspend fun signOut(accessToken: String) { net() }
     override suspend fun fetchProfile(accessToken: String, userId: String): UserProfile? { net(); return profile }
@@ -267,5 +274,33 @@ class AuthRepositoryTest {
         val auth = repo(FakeAuthApi(), MemoryStore())
         auth.start(null)
         assertIs<AuthState.SignedOut>(auth.state.value)
+    }
+
+    @Test
+    fun confirmationCodeIsVerifiedByTheApp() = runBlocking<Unit> {
+        val api = FakeAuthApi(); val store = MemoryStore()
+        val auth = repo(api, store)
+        auth.start(AuthLink.Code("email", "hash1"))
+        assertEquals(listOf("email" to "hash1"), api.verifiedCodes)
+        assertEquals("access-code", assertIs<AuthState.SignedIn>(auth.state.value).session.accessToken)
+        assertEquals("access-code", store.session?.accessToken)
+    }
+
+    @Test
+    fun recoveryCodeAsksForNewPassword() = runBlocking<Unit> {
+        val api = FakeAuthApi(); val store = MemoryStore()
+        val auth = repo(api, store)
+        auth.start(AuthLink.Code("recovery", "hash2"))
+        assertIs<AuthState.PasswordRecovery>(auth.state.value)
+        assertNull(store.session)
+        assertEquals(AuthActionResult.Success, auth.setNewPassword("Neues123"))
+        assertIs<AuthState.SignedIn>(auth.state.value)
+    }
+
+    @Test
+    fun usedCodeShowsMessage() = runBlocking<Unit> {
+        val auth = repo(FakeAuthApi().apply { linkRejected = true }, MemoryStore())
+        auth.start(AuthLink.Code("email", "alt"))
+        assertTrue(assertIs<AuthState.SignedOut>(auth.state.value).message!!.contains("abgelaufen"))
     }
 }

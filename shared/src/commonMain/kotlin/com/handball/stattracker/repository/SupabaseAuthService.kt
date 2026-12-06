@@ -50,6 +50,8 @@ interface AuthApi {
     /** Benutzer zu einem Access Token (z. B. aus einem Link in einer Supabase-Mail). */
     suspend fun fetchUser(accessToken: String): AuthUser
     suspend fun updatePassword(accessToken: String, password: String)
+    /** Löst den Code aus einem Mail-Link ein (`token_hash`, Typ `email`/`signup`/`recovery`). */
+    suspend fun verifyCode(type: String, tokenHash: String): AuthTokens
     suspend fun signOut(accessToken: String)
     /** null = kein Profil vorhanden (z. B. SQL-Migration noch nicht ausgeführt). */
     suspend fun fetchProfile(accessToken: String, userId: String): UserProfile?
@@ -132,6 +134,14 @@ class SupabaseAuthService(
         ensureSuccess(response)
         val user = json.decodeFromString<GoTrueUser>(response.bodyAsText())
         return AuthUser(user.id, user.email.orEmpty())
+    }
+
+    override suspend fun verifyCode(type: String, tokenHash: String): AuthTokens {
+        val response = httpClient.post("$baseUrl/auth/v1/verify") {
+            authHeaders()
+            setBody(buildJsonObject { put("type", type); put("token_hash", tokenHash) })
+        }
+        return parseTokens(response)
     }
 
     override suspend fun updatePassword(accessToken: String, password: String) {
