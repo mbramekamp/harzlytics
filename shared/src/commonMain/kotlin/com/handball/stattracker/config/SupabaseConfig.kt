@@ -29,6 +29,14 @@ object SupabaseConfig {
             ?.takeIf { it.isNotBlank() }
             ?: SupabaseEnvGenerated.SUPABASE_URL
 
+    /** Web-App, die Links aus Bestätigungs- und Reset-Mails öffnet (`SUPABASE_REDIRECT_URL` überschreibt). */
+    const val DEFAULT_AUTH_REDIRECT_URL = "https://mbramekamp.github.io/harzlytics/"
+
+    val authRedirectUrl: String
+        get() = PlatformStorage.readEnvVar("SUPABASE_REDIRECT_URL")
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_AUTH_REDIRECT_URL
+
     /**
      * Liefert die Supabase Project URL:
      * 1. Aus `SUPABASE_URL` (falls gesetzt)

@@ -135,6 +135,57 @@ class AuthRepository(
         }
     }
 
+    /**
+     * Beim App-Start mit einem Link aus einer Supabase-Mail (nur Web): bestätigte E-Mail meldet
+     * direkt an, ein Reset-Link führt zu [AuthState.PasswordRecovery]. Ohne Link wie [restore].
+     */
+    suspend fun start(link: AuthLink?) {
+        val api = api
+        if (api == null || link == null) return restore()
+        when (link) {
+            is AuthLink.Failed -> restoreWithMessage(link.message)
+            is AuthLink.Session -> try {
+                val user = api.fetchUser(link.accessToken)
+                val session = StoredAuthSession(
+                    accessToken = link.accessToken,
+                    refreshToken = link.refreshToken,
+                    expiresAtEpochSeconds = link.expiresAtEpochSeconds
+                        ?: (nowEpochSeconds() + (link.expiresInSeconds ?: 3600L)),
+                    userId = user.id,
+                    email = user.email
+                )
+                if (link.isRecovery) {
+                    SupabaseAuthSession.updateAccessToken(session.accessToken)
+                    _state.value = AuthState.PasswordRecovery(session)
+                } else {
+                    publish(session, api.fetchProfile(session.accessToken, session.userId))
+                }
+            } catch (e: AuthRejectedException) {
+                restoreWithMessage(AuthLink.Failed("otp_expired").message)
+            } catch (e: Exception) {
+                restoreWithMessage("Supabase ist nicht erreichbar. Bitte prüfe deine Internetverbindung.")
+            }
+        }
+    }
+
+    /** Neues Passwort nach dem Reset-Link speichern; danach ist der Benutzer normal angemeldet. */
+    suspend fun setNewPassword(password: String): AuthActionResult {
+        val api = api ?: return notConfigured()
+        val session = (_state.value as? AuthState.PasswordRecovery)?.session
+            ?: return AuthActionResult.Error("Der Link ist abgelaufen. Bitte fordere einen neuen an.")
+        validatePassword(password)?.let { return AuthActionResult.Error(it) }
+        return guarded {
+            api.updatePassword(session.accessToken, password)
+            publish(session, api.fetchProfile(session.accessToken, session.userId))
+            AuthActionResult.Success
+        }
+    }
+
+    private suspend fun restoreWithMessage(message: String) {
+        restore()
+        if (_state.value is AuthState.SignedOut) _state.value = AuthState.SignedOut(message)
+    }
+
     /** Profil neu laden (z. B. „Erneut prüfen“, nachdem ein Admin das Konto freigeschaltet hat). */
     suspend fun reloadProfile(): AuthActionResult {
         val api = api ?: return notConfigured()
@@ -205,6 +256,7 @@ class AuthRepository(
     private fun currentSession(): StoredAuthSession? = when (val s = _state.value) {
         is AuthState.SignedIn -> s.session
         is AuthState.PendingApproval -> s.session
+        is AuthState.PasswordRecovery -> s.session
         else -> null
     }
 
@@ -271,6 +323,11 @@ class AuthRepository(
         fun validateRegistration(email: String, password: String, fullName: String): String? = when {
             fullName.isBlank() -> "Bitte gib deinen Namen ein."
             !Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(email) -> "Bitte gib eine gültige E-Mail-Adresse ein."
+            else -> validatePassword(password)
+        }
+
+        /** Passwortregeln (Registrierung und neues Passwort); null = gültig. */
+        fun validatePassword(password: String): String? = when {
             password.length < 8 -> "Das Passwort muss mindestens 8 Zeichen lang sein."
             password.none { it.isDigit() } -> "Das Passwort muss mindestens eine Zahl enthalten."
             password.none { it.isUpperCase() } -> "Das Passwort muss mindestens einen Großbuchstaben enthalten."

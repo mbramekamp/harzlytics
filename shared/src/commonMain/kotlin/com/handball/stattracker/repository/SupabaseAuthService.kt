@@ -9,6 +9,7 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
+import kotlinx.datetime.Clock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -33,6 +34,8 @@ data class AuthTokens(
     val email: String
 )
 
+data class AuthUser(val id: String, val email: String)
+
 sealed interface SignUpOutcome {
     data class SignedIn(val tokens: AuthTokens) : SignUpOutcome
     data object ConfirmationRequired : SignUpOutcome
@@ -44,6 +47,9 @@ interface AuthApi {
     suspend fun signUp(email: String, password: String, fullName: String, inviteCode: String?): SignUpOutcome
     suspend fun refresh(refreshToken: String): AuthTokens
     suspend fun sendPasswordReset(email: String)
+    /** Benutzer zu einem Access Token (z. B. aus einem Link in einer Supabase-Mail). */
+    suspend fun fetchUser(accessToken: String): AuthUser
+    suspend fun updatePassword(accessToken: String, password: String)
     suspend fun signOut(accessToken: String)
     /** null = kein Profil vorhanden (z. B. SQL-Migration noch nicht ausgeführt). */
     suspend fun fetchProfile(accessToken: String, userId: String): UserProfile?
@@ -68,6 +74,8 @@ class SupabaseAuthService(
     private val baseUrl: String,
     private val apiKey: String,
     private val nowEpochSeconds: () -> Long,
+    /** Ziel der Links in Bestätigungs- und Reset-Mails (muss in Supabase als Redirect URL erlaubt sein). */
+    private val redirectUrl: String? = null,
     private val httpClient: HttpClient = defaultClient()
 ) : AuthApi, AdminApi {
 
@@ -82,6 +90,7 @@ class SupabaseAuthService(
     override suspend fun signUp(email: String, password: String, fullName: String, inviteCode: String?): SignUpOutcome {
         val response = httpClient.post("$baseUrl/auth/v1/signup") {
             authHeaders()
+            redirectTo()
             setBody(buildJsonObject {
                 put("email", email)
                 put("password", password)
@@ -112,7 +121,23 @@ class SupabaseAuthService(
     override suspend fun sendPasswordReset(email: String) {
         val response = httpClient.post("$baseUrl/auth/v1/recover") {
             authHeaders()
+            redirectTo()
             setBody(buildJsonObject { put("email", email) })
+        }
+        ensureSuccess(response)
+    }
+
+    override suspend fun fetchUser(accessToken: String): AuthUser {
+        val response = httpClient.get("$baseUrl/auth/v1/user") { authHeaders(accessToken) }
+        ensureSuccess(response)
+        val user = json.decodeFromString<GoTrueUser>(response.bodyAsText())
+        return AuthUser(user.id, user.email.orEmpty())
+    }
+
+    override suspend fun updatePassword(accessToken: String, password: String) {
+        val response = httpClient.put("$baseUrl/auth/v1/user") {
+            authHeaders(accessToken)
+            setBody(buildJsonObject { put("password", password) })
         }
         ensureSuccess(response)
     }
@@ -169,6 +194,10 @@ class SupabaseAuthService(
         if (userJwt != null) header(HttpHeaders.Authorization, "Bearer $userJwt")
     }
 
+    private fun HttpRequestBuilder.redirectTo() {
+        redirectUrl?.takeIf { it.isNotBlank() }?.let { parameter("redirect_to", it) }
+    }
+
     private suspend fun parseTokens(response: HttpResponse): AuthTokens {
         ensureSuccess(response)
         return json.decodeFromString<GoTrueSessionResponse>(response.bodyAsText()).toTokens()
@@ -201,11 +230,14 @@ class SupabaseAuthService(
         }
 
         /** Erstellt den Service aus `.env` / Build-Konfiguration; null, wenn Supabase nicht konfiguriert ist. */
-        fun fromConfig(nowEpochSeconds: () -> Long): SupabaseAuthService? {
+        fun fromConfig(
+            redirectUrl: String = SupabaseConfig.authRedirectUrl,
+            nowEpochSeconds: () -> Long = { Clock.System.now().epochSeconds }
+        ): SupabaseAuthService? {
             val url = SupabaseConfig.resolvedProjectUrl()
             val key = SupabaseConfig.resolvedApiKey()
             if (url.isBlank() || key.isBlank()) return null
-            return SupabaseAuthService(url, key, nowEpochSeconds)
+            return SupabaseAuthService(url, key, nowEpochSeconds, redirectUrl)
         }
 
         /** Übersetzt GoTrue-Fehler (`error_code` / `code` / `msg` / `error_description`) in deutsche Meldungen. */
@@ -222,6 +254,7 @@ class SupabaseAuthService(
                     "Bitte bestätige zuerst deine E-Mail-Adresse (Link in der Bestätigungs-E-Mail)."
                 code == "user_already_exists" || code == "email_exists" || "already registered" in lowerMsg ->
                     "Für diese E-Mail-Adresse gibt es bereits ein Konto."
+                code == "same_password" -> "Das neue Passwort muss sich vom bisherigen unterscheiden."
                 code == "weak_password" || "password should" in lowerMsg -> "Das Passwort ist zu schwach."
                 code.contains("rate_limit") || status == 429 -> "Zu viele Versuche. Bitte warte kurz und versuche es erneut."
                 code == "signup_disabled" -> "Registrierung ist im Supabase-Projekt deaktiviert."

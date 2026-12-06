@@ -28,7 +28,10 @@ import com.handball.stattracker.repository.SeasonSelection
 import com.handball.stattracker.model.UserProfile
 import com.handball.stattracker.model.UserRole
 import com.handball.stattracker.repository.AdminRepository
+import com.handball.stattracker.config.SupabaseConfig
+import com.handball.stattracker.repository.AuthLink
 import com.handball.stattracker.repository.AuthRepository
+import com.handball.stattracker.repository.SupabaseAuthService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.handball.stattracker.model.DatabaseSnapshot
@@ -47,14 +50,21 @@ enum class MainNavScreen(val label: String) {
     PROFILE("Profil")
 }
 
+/**
+ * [webAddress]: aktuelle Adresse der Web-App (nur Web). Links aus Bestätigungs- und Reset-Mails
+ * bringen dort Token oder Fehler mit; ohne Adresse gehen die Mail-Links an die veröffentlichte Web-App.
+ */
 @Composable
-fun HandballApp() {
-    val auth = remember { AuthRepository() }
+fun HandballApp(webAddress: String? = null) {
+    val auth = remember {
+        val redirect = webAddress?.let(AuthLink::pageAddress) ?: SupabaseConfig.authRedirectUrl
+        AuthRepository(api = SupabaseAuthService.fromConfig(redirect))
+    }
     val authState by auth.state.collectAsState()
     var darkTheme by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(auth) { auth.restore() }
+    LaunchedEffect(auth) { auth.start(webAddress?.let(AuthLink::parse)) }
 
     HandballTheme(darkTheme = darkTheme) {
         when (val state = authState) {
@@ -62,6 +72,7 @@ fun HandballApp() {
             AuthState.NotConfigured -> NotConfiguredScreen()
             is AuthState.SignedOut -> LoginScreen(auth = auth, initialMessage = state.message)
             is AuthState.PendingApproval -> PendingApprovalScreen(auth = auth, state = state)
+            is AuthState.PasswordRecovery -> PasswordRecoveryScreen(auth = auth, state = state)
             is AuthState.SignedIn -> {
                 val userId = state.session.userId
                 val repository = remember(userId) {

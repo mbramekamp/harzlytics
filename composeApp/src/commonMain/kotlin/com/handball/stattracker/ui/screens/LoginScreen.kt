@@ -232,6 +232,83 @@ fun LoginScreen(auth: AuthRepository, initialMessage: String?) {
     }
 }
 
+/** Nach dem Link aus der Reset-Mail: neues Passwort festlegen. */
+@Composable
+fun PasswordRecoveryScreen(auth: AuthRepository, state: AuthState.PasswordRecovery) {
+    val scope = rememberCoroutineScope()
+    var password by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<AuthActionResult?>(null) }
+
+    fun submit() {
+        if (busy) return
+        if (password != repeat) {
+            result = AuthActionResult.Error("Die Passwörter stimmen nicht überein.")
+            return
+        }
+        busy = true
+        result = null
+        scope.launch {
+            val outcome = auth.setNewPassword(password)
+            busy = false
+            if (outcome !is AuthActionResult.Success) result = outcome
+        }
+    }
+
+    val transformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
+    AuthScaffold {
+        Text("Neues Passwort", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            state.session.email,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Neues Passwort") },
+            singleLine = true,
+            enabled = !busy,
+            visualTransformation = transformation,
+            trailingIcon = {
+                IconButton(onClick = { showPassword = !showPassword }) {
+                    Icon(
+                        if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (showPassword) "Passwort verbergen" else "Passwort anzeigen"
+                    )
+                }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+            supportingText = { Text("Mind. 8 Zeichen, eine Zahl, ein Großbuchstabe") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = repeat,
+            onValueChange = { repeat = it },
+            label = { Text("Passwort wiederholen") },
+            singleLine = true,
+            enabled = !busy,
+            visualTransformation = transformation,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            modifier = Modifier.fillMaxWidth()
+        )
+        AuthMessage(result)
+        Button(
+            onClick = { submit() },
+            enabled = !busy && password.isNotEmpty() && repeat.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            if (busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Passwort speichern")
+        }
+        TextButton(onClick = { scope.launch { auth.signOut() } }, enabled = !busy) {
+            Text("Abbrechen")
+        }
+    }
+}
+
 @Composable
 fun PendingApprovalScreen(auth: AuthRepository, state: AuthState.PendingApproval) {
     val scope = rememberCoroutineScope()

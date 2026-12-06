@@ -7,6 +7,8 @@ import com.handball.stattracker.model.StoredAuthSession
 import com.handball.stattracker.model.UserProfile
 import com.handball.stattracker.model.UserRole
 import com.handball.stattracker.repository.AuthApi
+import com.handball.stattracker.repository.AuthLink
+import com.handball.stattracker.repository.AuthUser
 import com.handball.stattracker.repository.AuthRejectedException
 import com.handball.stattracker.repository.AuthRepository
 import com.handball.stattracker.repository.AuthSessionStore
@@ -52,6 +54,14 @@ private class FakeAuthApi : AuthApi {
         return tokens("refreshed")
     }
     override suspend fun sendPasswordReset(email: String) { net() }
+    var linkRejected = false
+    var newPassword: String? = null
+    override suspend fun fetchUser(accessToken: String): AuthUser {
+        net()
+        if (linkRejected) throw AuthRejectedException("Token ungültig")
+        return AuthUser("u1", "coach@club.de")
+    }
+    override suspend fun updatePassword(accessToken: String, password: String) { net(); newPassword = password }
     override suspend fun signOut(accessToken: String) { net() }
     override suspend fun fetchProfile(accessToken: String, userId: String): UserProfile? { net(); return profile }
     override suspend fun requestPlayerClaim(accessToken: String, userId: String, playerId: Int?) {
@@ -199,5 +209,63 @@ class AuthRepositoryTest {
         )
         assertTrue(SupabaseAuthService.germanAuthError(400, """{"error_code":"email_not_confirmed"}""").contains("bestätige"))
         assertEquals("Anmeldung fehlgeschlagen (HTTP 500).", SupabaseAuthService.germanAuthError(500, "oops"))
+    }
+
+    private fun mailLink(type: String) = AuthLink.Session(type, "access-link", "refresh-link", null, 3600)
+
+    @Test
+    fun confirmationLinkSignsInDirectly() = runBlocking<Unit> {
+        val api = FakeAuthApi(); val store = MemoryStore()
+        val auth = repo(api, store)
+        auth.start(mailLink("signup"))
+        val state = assertIs<AuthState.SignedIn>(auth.state.value)
+        assertEquals("access-link", state.session.accessToken)
+        assertEquals(api.now + 3600, state.session.expiresAtEpochSeconds)
+        assertEquals("access-link", store.session?.accessToken)
+    }
+
+    @Test
+    fun recoveryLinkAsksForNewPasswordBeforeSigningIn() = runBlocking<Unit> {
+        val api = FakeAuthApi(); val store = MemoryStore()
+        val auth = repo(api, store)
+        auth.start(mailLink("recovery"))
+        assertIs<AuthState.PasswordRecovery>(auth.state.value)
+        assertNull(store.session)
+
+        assertIs<AuthActionResult.Error>(auth.setNewPassword("kurz"))
+        assertNull(api.newPassword)
+
+        assertEquals(AuthActionResult.Success, auth.setNewPassword("Neues123"))
+        assertEquals("Neues123", api.newPassword)
+        assertIs<AuthState.SignedIn>(auth.state.value)
+        assertEquals("access-link", store.session?.accessToken)
+    }
+
+    @Test
+    fun rejectedOrExpiredLinkShowsMessageOnLogin() = runBlocking<Unit> {
+        val api = FakeAuthApi().apply { linkRejected = true }
+        val auth = repo(api, MemoryStore())
+        auth.start(mailLink("recovery"))
+        assertNotNull(assertIs<AuthState.SignedOut>(auth.state.value).message)
+
+        val expired = repo(FakeAuthApi(), MemoryStore())
+        expired.start(AuthLink.Failed("otp_expired"))
+        assertTrue(assertIs<AuthState.SignedOut>(expired.state.value).message!!.contains("abgelaufen"))
+    }
+
+    @Test
+    fun failedLinkKeepsExistingSession() = runBlocking<Unit> {
+        val api = FakeAuthApi(); val store = MemoryStore()
+        repo(api, store).signIn("coach@club.de", "Richtig123")
+        val auth = repo(api, store)
+        auth.start(AuthLink.Failed("otp_expired"))
+        assertIs<AuthState.SignedIn>(auth.state.value)
+    }
+
+    @Test
+    fun startWithoutLinkRestores() = runBlocking<Unit> {
+        val auth = repo(FakeAuthApi(), MemoryStore())
+        auth.start(null)
+        assertIs<AuthState.SignedOut>(auth.state.value)
     }
 }

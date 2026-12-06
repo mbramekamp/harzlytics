@@ -225,6 +225,17 @@ class ScreenshotTest {
         )
     }
 
+    /** Neues Passwort nach dem Link aus der Reset-Mail. */
+    @Test
+    fun passwordRecoveryMobile() = renderDialog("neues-passwort-mobil", 390, 760) {
+        com.handball.stattracker.ui.screens.PasswordRecoveryScreen(
+            auth = com.handball.stattracker.repository.AuthRepository(api = null),
+            state = com.handball.stattracker.model.AuthState.PasswordRecovery(
+                com.handball.stattracker.model.StoredAuthSession("a", "r", 0, "u1", "spieler@verein.de")
+            )
+        )
+    }
+
     /** Zeichnet einen Dialog (so, wie ihn der Nutzer sieht) auf neutralem Hintergrund. */
     private fun renderDialog(name: String, width: Int, height: Int, dark: Boolean = false, dialog: @androidx.compose.runtime.Composable () -> Unit) {
         val scene = ImageComposeScene(width, height, Density(1f)) {

@@ -49,6 +49,9 @@ sealed interface AuthState {
     /** Angemeldet, aber noch nicht vom Admin freigeschaltet (oder Profil fehlt). */
     data class PendingApproval(val session: StoredAuthSession, val profile: UserProfile?) : AuthState
 
+    /** Über den Link aus der Reset-Mail angemeldet: erst ein neues Passwort festlegen. */
+    data class PasswordRecovery(val session: StoredAuthSession) : AuthState
+
     /** Angemeldet und freigeschaltet. [offline] = Session/Profil aus dem lokalen Speicher, Server nicht erreichbar. */
     data class SignedIn(
         val session: StoredAuthSession,
