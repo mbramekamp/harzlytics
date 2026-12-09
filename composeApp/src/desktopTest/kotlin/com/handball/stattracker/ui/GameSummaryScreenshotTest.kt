@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.handball.stattracker.repository.DemoDataSeed
+import com.handball.stattracker.model.FieldPlayerGameStats
+import com.handball.stattracker.ui.screens.FaultTypePicker
 import com.handball.stattracker.ui.screens.GameSummarySection
 import com.handball.stattracker.ui.theme.HandballTheme
 import org.jetbrains.skia.EncodedImageFormat
@@ -52,5 +54,16 @@ class GameSummaryScreenshotTest {
     fun desktop() {
         shot("spiel-statistik-desktop-hell", 900, 300, dark = false) { GameSummarySection(snapshot, 1, isWide = true) }
         shot("spiel-statistik-desktop-dunkel", 900, 300, dark = true) { GameSummarySection(snapshot, 1, isWide = true) }
+    }
+
+    @Test
+    fun faultPicker() {
+        val stats = FieldPlayerGameStats(1, 1, technicalMistakes = 3, passMistakes = 1)
+        shot("fehlerart-mobil-hell", 380, 420, dark = false) {
+            FaultTypePicker(title = "#7 Uscins", stats = stats, onPick = {}, onDismiss = {})
+        }
+        shot("fehlerart-desktop-dunkel", 700, 420, dark = true) {
+            FaultTypePicker(title = "#7 Uscins", stats = stats, onPick = {}, onDismiss = {})
+        }
     }
 }

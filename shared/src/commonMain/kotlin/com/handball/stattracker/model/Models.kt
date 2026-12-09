@@ -189,8 +189,15 @@ data class FieldPlayerGameStats(
     val assists: Int = 0,
     val steals: Int = 0,
     val blocks: Int = 0,
-    val technicalMistakes: Int = 0
-)
+    /** Alle Fehler (Technische Fehler + Passfehler); Grundlage für Index, Rankings und Profil. */
+    val technicalMistakes: Int = 0,
+    /** Davon Passfehler (≤ [technicalMistakes]); ältere Spiele ohne Aufschlüsselung haben 0. */
+    val passMistakes: Int = 0
+) {
+    /** Technische Fehler ohne die Passfehler. */
+    val nonPassMistakes: Int
+        get() = (technicalMistakes - passMistakes).coerceAtLeast(0)
+}
 
 @Serializable
 data class GoalKeeperGameStats(

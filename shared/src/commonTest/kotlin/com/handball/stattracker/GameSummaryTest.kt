@@ -22,7 +22,7 @@ class GameSummaryTest {
             PlayerGame(playerGameId = 9, gameId = 8, playerId = 1, twoMinuteSuspensions = 2)
         ),
         fieldPlayerStats = listOf(
-            FieldPlayerGameStats(1, 1, goalsScored = 5, goalesAttempted = 8, penaltiesScored = 2, penaltiesAttempted = 3, assists = 2, technicalMistakes = 1),
+            FieldPlayerGameStats(1, 1, goalsScored = 5, goalesAttempted = 8, penaltiesScored = 2, penaltiesAttempted = 3, assists = 2, technicalMistakes = 1, passMistakes = 1),
             FieldPlayerGameStats(2, 2, goalsScored = 1, goalesAttempted = 4, steals = 2, blocks = 1, technicalMistakes = 2),
             FieldPlayerGameStats(9, 9, goalsScored = 10, goalesAttempted = 10, technicalMistakes = 5)
         ),
@@ -40,6 +40,7 @@ class GameSummaryTest {
         assertEquals(RatioValue(2, 3), s.penalties)
         assertEquals(66, s.penalties.percent)
         assertEquals(3, s.technicalMistakes)
+        assertEquals(1, s.passMistakes)
         assertEquals(1, s.twoMinuteSuspensions)
     }
 

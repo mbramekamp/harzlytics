@@ -21,7 +21,10 @@ data class GameTeamSummary(
     val saves: RatioValue,
     /** 7m der Torhüter: gehalten / (gehalten + 7m-Gegentore). */
     val penaltySaves: RatioValue,
+    /** Alle Fehler (Technische Fehler + Passfehler). */
     val technicalMistakes: Int,
+    /** Davon Passfehler. */
+    val passMistakes: Int,
     val twoMinuteSuspensions: Int
 )
 
@@ -43,6 +46,7 @@ fun gameTeamSummary(snapshot: DatabaseSnapshot, gameId: Int): GameTeamSummary {
         saves = RatioValue(saves, saves + conceded),
         penaltySaves = RatioValue(penaltiesSaved, penaltiesSaved + penaltiesConceded),
         technicalMistakes = field.sumOf { it.technicalMistakes },
+        passMistakes = field.sumOf { it.passMistakes.coerceIn(0, it.technicalMistakes) },
         twoMinuteSuspensions = playerGames.sumOf { it.twoMinuteSuspensions }
     )
 }

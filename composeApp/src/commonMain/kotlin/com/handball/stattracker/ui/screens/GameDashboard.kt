@@ -83,6 +83,7 @@ internal fun GameInteractiveDashboard(
     // Mobile Erfassung (Handy): gewählter Spieler, "Mehr"-Sheet, Rückgängig-Stapel und kurze Bestätigung
     var selectedPlayerId by remember(game.gameId) { mutableStateOf<Int?>(null) }
     var showMoreSheet by remember(game.gameId) { mutableStateOf(false) }
+    var showFaultPicker by remember(game.gameId) { mutableStateOf(false) }
     val undoStack = remember(game.gameId) { mutableStateListOf<DatabaseSnapshot>() }
     var lastActionText by remember(game.gameId) { mutableStateOf<String?>(null) }
     LaunchedEffect(lastActionText) {
@@ -443,6 +444,10 @@ internal fun GameInteractiveDashboard(
                 canUndo = undoStack.isNotEmpty(),
                 onFieldAction = { action ->
                     val (pg, p) = selectedPair ?: return@MobileActionBar
+                    if (action == FieldAction.TECHNICAL_FAULT) {
+                        showFaultPicker = true
+                        return@MobileActionBar
+                    }
                     track("${action.label} · ${p.shortLabel()}") {
                         repository.updateFieldPlayerStats(pg.playerGameId, autoSyncTeamScore = autoSyncScore) { action.apply(it) }
                     }
@@ -472,6 +477,25 @@ internal fun GameInteractiveDashboard(
                 }
             )
         }
+        }
+    }
+
+    if (showFaultPicker) {
+        val pair = selectedPair
+        if (pair == null || pair.second.role == PlayerRole.GOALKEEPER) {
+            LaunchedEffect(Unit) { showFaultPicker = false }
+        } else {
+            FaultTypePicker(
+                title = pair.second.shortLabel(),
+                stats = selectedFieldStats,
+                onPick = { type ->
+                    showFaultPicker = false
+                    track("${type.label} · ${pair.second.shortLabel()}") {
+                        repository.updateFieldPlayerStats(pair.first.playerGameId) { type.apply(it) }
+                    }
+                },
+                onDismiss = { showFaultPicker = false }
+            )
         }
     }
 

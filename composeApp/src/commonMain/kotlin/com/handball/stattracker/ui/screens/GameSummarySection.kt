@@ -21,7 +21,7 @@ internal fun gameSummaryTiles(s: GameTeamSummary): List<ProfileStatTile> = listO
     ProfileStatTile("7-Meter", s.penalties.pair(), s.penalties.quote()),
     ProfileStatTile("Paraden / Gegentore", "${s.saves.made} / ${s.saves.total - s.saves.made}", s.saves.quote("Fangquote")),
     ProfileStatTile("7m-Paraden", s.penaltySaves.pair(), s.penaltySaves.quote()),
-    ProfileStatTile("Techn. Fehler", "${s.technicalMistakes}"),
+    ProfileStatTile("Techn. Fehler", "${s.technicalMistakes}", "${s.technicalMistakes - s.passMistakes} Techn. • ${s.passMistakes} Pass"),
     ProfileStatTile("2 Minuten", "${s.twoMinuteSuspensions}")
 )
 

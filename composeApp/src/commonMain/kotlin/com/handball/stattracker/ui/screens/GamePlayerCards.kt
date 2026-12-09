@@ -60,9 +60,23 @@ internal fun FieldPlayerStatTrackerCard(
     val canEditStats = isEditMode && isOnCourt
     var showDirectEdit by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
+    // Fehlerart wählen: true = buchen, false = zurücknehmen, null = zu
+    var faultPicker by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(canEditStats) {
-        if (!canEditStats) showDirectEdit = false
+        if (!canEditStats) {
+            showDirectEdit = false
+            faultPicker = null
+        }
+    }
+    // Minus: nur eine Art gezählt → direkt zurücknehmen, sonst Auswahl
+    val onRemoveFault = {
+        val counted = FaultType.entries.filter { it.count(stats) > 0 }
+        when (counted.size) {
+            0 -> Unit
+            1 -> onUpdateStats { counted.single().revert(it) }
+            else -> faultPicker = false
+        }
     }
     LaunchedEffect(isEditMode) {
         if (!isEditMode) showMore = false
@@ -290,8 +304,8 @@ internal fun FieldPlayerStatTrackerCard(
                         label = "Tech. Fehler",
                         value = stats.technicalMistakes,
                         isEditMode = canEditStats,
-                        onIncrement = { onUpdateStats { it.copy(technicalMistakes = it.technicalMistakes + 1) } },
-                        onDecrement = { onUpdateStats { it.copy(technicalMistakes = (it.technicalMistakes - 1).coerceAtLeast(0)) } }
+                        onIncrement = { faultPicker = true },
+                        onDecrement = onRemoveFault
                     )
                 }
             } else {
@@ -369,8 +383,8 @@ internal fun FieldPlayerStatTrackerCard(
                             label = "Tech. Fehler",
                             value = stats.technicalMistakes,
                             isEditMode = canEditStats,
-                            onIncrement = { onUpdateStats { it.copy(technicalMistakes = it.technicalMistakes + 1) } },
-                            onDecrement = { onUpdateStats { it.copy(technicalMistakes = (it.technicalMistakes - 1).coerceAtLeast(0)) } }
+                            onIncrement = { faultPicker = true },
+                            onDecrement = onRemoveFault
                         )
                     }
 
@@ -470,6 +484,19 @@ internal fun FieldPlayerStatTrackerCard(
                 }
             }
         }
+    }
+
+    faultPicker?.let { adding ->
+        FaultTypePicker(
+            title = if (adding) "Fehler" else "Fehler zurücknehmen",
+            stats = stats,
+            removing = !adding,
+            onPick = { type ->
+                onUpdateStats { if (adding) type.apply(it) else type.revert(it) }
+                faultPicker = null
+            },
+            onDismiss = { faultPicker = null }
+        )
     }
 }
 

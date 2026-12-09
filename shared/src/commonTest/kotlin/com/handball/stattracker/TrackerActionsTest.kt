@@ -1,5 +1,6 @@
 package com.handball.stattracker
 
+import com.handball.stattracker.model.FaultType
 import com.handball.stattracker.model.FieldAction
 import com.handball.stattracker.model.FieldPlayerGameStats
 import com.handball.stattracker.model.GoalKeeperGameStats
@@ -57,5 +58,54 @@ class TrackerActionsTest {
         val pg = repo.snapshot.value.playerGames.first { it.gameId == 1 && it.playerId == 3 }
         repo.updateFieldPlayerStats(pg.playerGameId, autoSyncTeamScore = true) { FieldAction.GOAL.apply(it) }
         assertEquals(home + 1, repo.snapshot.value.games.first { it.gameId == 1 }.homeTeamScore)
+    }
+
+    @Test
+    fun faultTypesAddUpToTheTotal() {
+        var s = FieldPlayerGameStats(1, 1)
+        s = FaultType.TECHNICAL.apply(s)
+        s = FaultType.PASS.apply(s)
+        s = FaultType.PASS.apply(s)
+        assertEquals(3, s.technicalMistakes, "Summe aller Fehler")
+        assertEquals(2, s.passMistakes)
+        assertEquals(1, FaultType.TECHNICAL.count(s))
+        assertEquals(2, FaultType.PASS.count(s))
+
+        s = FaultType.PASS.revert(s)
+        assertEquals(2, s.technicalMistakes)
+        assertEquals(1, s.passMistakes)
+        s = FaultType.TECHNICAL.revert(s)
+        s = FaultType.TECHNICAL.revert(s) // keiner mehr da: bleibt
+        assertEquals(1, s.technicalMistakes)
+        assertEquals(1, s.passMistakes)
+    }
+
+    @Test
+    fun oldStatsWithoutBreakdownCountAsTechnical() {
+        val old = FieldPlayerGameStats(1, 1, technicalMistakes = 4)
+        assertEquals(4, FaultType.TECHNICAL.count(old))
+        assertEquals(0, FaultType.PASS.count(old))
+        assertEquals(old, FaultType.PASS.revert(old))
+    }
+
+    @Test
+    fun repositoryKeepsPassMistakesWithinTheTotal() {
+        val repo = HandballRepository(persistLocally = false).apply { replaceSnapshot(DemoDataSeed.createDemoSnapshot()) }
+        val pgId = repo.snapshot.value.fieldPlayerStats.first().playerGameId
+        repo.updateFieldPlayerStats(pgId) { FaultType.PASS.apply(it) }
+        val booked = repo.snapshot.value.fieldPlayerStats.first { it.playerGameId == pgId }
+        assertEquals(1, booked.passMistakes)
+        // Direkteingabe senkt die Summe unter die Passfehler: Passfehler werden gekappt
+        repo.updateFieldPlayerStats(pgId) { it.copy(technicalMistakes = 0) }
+        assertEquals(0, repo.snapshot.value.fieldPlayerStats.first { it.playerGameId == pgId }.passMistakes)
+    }
+
+    @Test
+    fun readOnlyRoleBooksNoFault() {
+        val repo = HandballRepository(persistLocally = false).apply { replaceSnapshot(DemoDataSeed.createDemoSnapshot()) }
+        repo.setCanEdit(false)
+        val before = repo.snapshot.value.fieldPlayerStats.first()
+        repo.updateFieldPlayerStats(before.playerGameId) { FaultType.PASS.apply(it) }
+        assertEquals(before, repo.snapshot.value.fieldPlayerStats.first { it.playerGameId == before.playerGameId })
     }
 }

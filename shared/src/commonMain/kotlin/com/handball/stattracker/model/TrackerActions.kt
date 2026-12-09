@@ -100,3 +100,31 @@ enum class KeeperAction {
         FAST_BREAK_MISS -> (s.attemptedFastBreakPasses - s.sucessfulFastBreakPasses).coerceAtLeast(0)
     }
 }
+
+/**
+ * Art eines Fehlers. Beide zählen in [FieldPlayerGameStats.technicalMistakes] (Summe);
+ * Passfehler zusätzlich in [FieldPlayerGameStats.passMistakes].
+ */
+enum class FaultType {
+    TECHNICAL,
+    PASS;
+
+    fun apply(s: FieldPlayerGameStats): FieldPlayerGameStats = when (this) {
+        TECHNICAL -> s.copy(technicalMistakes = s.technicalMistakes + 1)
+        PASS -> s.copy(technicalMistakes = s.technicalMistakes + 1, passMistakes = s.passMistakes + 1)
+    }
+
+    /** Nimmt einen Fehler dieser Art zurück, wenn einer gezählt ist. */
+    fun revert(s: FieldPlayerGameStats): FieldPlayerGameStats {
+        if (count(s) <= 0) return s
+        return when (this) {
+            TECHNICAL -> s.copy(technicalMistakes = s.technicalMistakes - 1)
+            PASS -> s.copy(technicalMistakes = s.technicalMistakes - 1, passMistakes = s.passMistakes - 1)
+        }
+    }
+
+    fun count(s: FieldPlayerGameStats): Int = when (this) {
+        TECHNICAL -> s.nonPassMistakes
+        PASS -> s.passMistakes.coerceIn(0, s.technicalMistakes)
+    }
+}

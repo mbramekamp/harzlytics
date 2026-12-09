@@ -1471,7 +1471,8 @@ class HandballRepository(
                 assists = rawUpdated.assists.coerceAtLeast(0),
                 steals = rawUpdated.steals.coerceAtLeast(0),
                 blocks = rawUpdated.blocks.coerceAtLeast(0),
-                technicalMistakes = rawUpdated.technicalMistakes.coerceAtLeast(0)
+                technicalMistakes = rawUpdated.technicalMistakes.coerceAtLeast(0),
+                passMistakes = rawUpdated.passMistakes.coerceIn(0, rawUpdated.technicalMistakes.coerceAtLeast(0))
             )
             val goalDelta = updated.goalsScored - currentStats.goalsScored
             val penGoalDelta = updated.penaltiesScored - currentStats.penaltiesScored
