@@ -287,7 +287,9 @@ data class PlayerGameHistoryEntry(
     val playerGame: PlayerGame,
     val fieldStats: FieldPlayerGameStats?,
     val keeperStats: GoalKeeperGameStats?,
-    val coachTimeouts: List<Timeout>
+    val coachTimeouts: List<Timeout>,
+    /** HPI dieses Spiels (0..100), gleiche Zahl wie im Leistungs-Graph; 0 für Staff. */
+    val performanceScore: Double = 0.0
 )
 
 /**

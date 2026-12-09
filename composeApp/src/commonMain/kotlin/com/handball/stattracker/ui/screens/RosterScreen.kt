@@ -701,6 +701,7 @@ private fun PlayerProfileDetailContent(
                         entry = entry,
                         role = player.role,
                         isWideScreen = isWideScreen,
+                        showSeason = seasonFilterId == null,
                         onClick = { onNavigateToGame(entry.game.gameId) }
                     )
                 }
@@ -716,6 +717,8 @@ private fun PlayerGameHistoryCard(
     entry: PlayerGameHistoryEntry,
     role: PlayerRole,
     isWideScreen: Boolean,
+    /** Saisonname nur, wenn alle Saisons ("Gesamt") gezeigt werden. */
+    showSeason: Boolean,
     onClick: () -> Unit
 ) {
     Card(
@@ -724,173 +727,95 @@ private fun PlayerGameHistoryCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (isWideScreen) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = entry.matchupTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = when (entry.outcomeBadge) {
+                        "S" -> MaterialTheme.colorScheme.tertiaryContainer
+                        "U" -> amberContainer()
+                        else -> MaterialTheme.colorScheme.errorContainer
+                    }
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = entry.matchupTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${com.handball.stattracker.repository.DisplayFormat.date(entry.game.gameDate)} • ${entry.seasonName} • ${entry.game.location}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (role != PlayerRole.COACH) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Text(
-                                    text = "+/- ${entry.playerGame.plusMinusFormatted} • ${entry.playerGame.playingTimeFormatted}",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = when (entry.outcomeBadge) {
-                                "S" -> MaterialTheme.colorScheme.tertiaryContainer
-                                "U" -> amberContainer()
-                                else -> MaterialTheme.colorScheme.errorContainer
-                            }
-                        ) {
-                            Text(
-                                text = entry.outcomeBadge,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Text(
-                            text = entry.resultFormatted,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Text(
+                        text = entry.outcomeBadge,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = entry.matchupTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = when (entry.outcomeBadge) {
-                                    "S" -> MaterialTheme.colorScheme.tertiaryContainer
-                                    "U" -> amberContainer()
-                                    else -> MaterialTheme.colorScheme.errorContainer
-                                }
-                            ) {
-                                Text(
-                                    text = entry.outcomeBadge,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Text(
-                                text = entry.resultFormatted,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${com.handball.stattracker.repository.DisplayFormat.date(entry.game.gameDate)} • ${entry.game.location}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (role != PlayerRole.COACH) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Text(
-                                    text = "+/- ${entry.playerGame.plusMinusFormatted} • ${entry.playerGame.playingTimeFormatted}",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = entry.resultFormatted,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
             }
+            Text(
+                text = com.handball.stattracker.repository.DisplayFormat.date(entry.game.gameDate) +
+                    if (showSeason) " • ${entry.seasonName}" else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
-            // Detailwerte des Spielers in diesem Spiel: Werte mit 0 entfallen, außer Tore/7m bzw. Paraden
+            val pg = entry.playerGame
             when (role) {
                 PlayerRole.FIELD_PLAYER -> {
-                    val fs = entry.fieldStats
-                    if (fs != null) {
-                        val values = buildList {
-                            add("Tore" to "${fs.goalsScored}/${fs.goalesAttempted}")
-                            if (fs.penaltiesAttempted > 0 || fs.penaltiesDrawn > 0) {
-                                add("7m" to "${fs.penaltiesScored}/${fs.penaltiesAttempted}" +
-                                    if (fs.penaltiesDrawn > 0) " (${fs.penaltiesDrawn} gez.)" else "")
-                            }
-                            if (fs.assists > 0) add("Assists" to "${fs.assists}")
-                            if (fs.steals > 0) add("Steals" to "${fs.steals}")
-                            if (fs.blocks > 0) add("Blocks" to "${fs.blocks}")
-                            if (fs.technicalMistakes > 0) add("Techn. Fehler" to "${fs.technicalMistakes}")
-                            if (entry.playerGame.twoMinuteSuspensions > 0) add("2 Min" to "${entry.playerGame.twoMinuteSuspensions}")
+                    val fs = entry.fieldStats ?: FieldPlayerGameStats(0, pg.playerGameId)
+                    HistoryTileGrid(
+                        tiles = listOf(
+                            "HPI" to formatHpi(entry.performanceScore),
+                            "Tore / Würfe" to "${fs.goalsScored}/${fs.goalesAttempted}",
+                            "7m" to "${fs.penaltiesScored}/${fs.penaltiesAttempted}",
+                            "Assists" to "${fs.assists}",
+                            "+/-" to pg.plusMinusFormatted,
+                            "Spielzeit" to pg.playingTimeFormatted
+                        ),
+                        columns = if (isWideScreen) 6 else 3
+                    )
+                    val extras = buildList {
+                        if (fs.steals > 0) add("Steals" to "${fs.steals}")
+                        if (fs.blocks > 0) add("Blocks" to "${fs.blocks}")
+                        if (fs.technicalMistakes > 0) {
+                            add("Techn. Fehler" to "${fs.technicalMistakes}" + if (fs.passMistakes > 0) " (${fs.passMistakes} Pass)" else "")
                         }
-                        GameValueRow(values, MaterialTheme.colorScheme.onSurface)
+                        if (fs.penaltiesDrawn > 0) add("7m herausgeholt" to "${fs.penaltiesDrawn}")
+                        if (pg.twoMinuteSuspensions > 0) add("2 Min" to "${pg.twoMinuteSuspensions}")
                     }
+                    if (extras.isNotEmpty()) GameValueRow(extras, MaterialTheme.colorScheme.onSurface)
                 }
                 PlayerRole.GOALKEEPER -> {
-                    val ks = entry.keeperStats
-                    if (ks != null) {
-                        val values = buildList {
-                            add("Paraden" to "${ks.saves}")
-                            add("Gegentore" to "${ks.goalesConceded}")
-                            if (ks.penaltiesSaved + ks.penaltiesConceded > 0) {
-                                add("7m gehalten" to "${ks.penaltiesSaved}/${ks.penaltiesSaved + ks.penaltiesConceded}")
-                            }
-                            if (ks.attemptedFastBreakPasses > 0) {
-                                add("Gegenstoßpässe" to "${ks.sucessfulFastBreakPasses}/${ks.attemptedFastBreakPasses}")
-                            }
+                    val ks = entry.keeperStats ?: GoalKeeperGameStats(0, pg.playerGameId)
+                    val faced = ks.saves + ks.goalesConceded
+                    HistoryTileGrid(
+                        tiles = listOf(
+                            "HPI" to formatHpi(entry.performanceScore),
+                            (if (faced > 0) "Paraden · ${ks.saves * 100 / faced}%" else "Paraden") to "${ks.saves}",
+                            "Gegentore" to "${ks.goalesConceded}",
+                            "7m gehalten" to "${ks.penaltiesSaved}/${ks.penaltiesSaved + ks.penaltiesConceded}",
+                            "+/-" to pg.plusMinusFormatted,
+                            "Spielzeit" to pg.playingTimeFormatted
+                        ),
+                        columns = if (isWideScreen) 6 else 3
+                    )
+                    val extras = buildList {
+                        if (ks.attemptedFastBreakPasses > 0) {
+                            add("Gegenstoßpässe" to "${ks.sucessfulFastBreakPasses}/${ks.attemptedFastBreakPasses}")
                         }
-                        GameValueRow(values, MaterialTheme.colorScheme.tertiary)
+                        if (pg.twoMinuteSuspensions > 0) add("2 Min" to "${pg.twoMinuteSuspensions}")
                     }
+                    if (extras.isNotEmpty()) GameValueRow(extras, MaterialTheme.colorScheme.onSurface)
                 }
                 PlayerRole.COACH -> {
                     if (entry.coachTimeouts.isEmpty()) {
@@ -909,6 +834,44 @@ private fun PlayerGameHistoryCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+private fun formatHpi(value: Double): String {
+    val tenths = kotlin.math.round(value * 10).toInt()
+    return "${tenths / 10}.${kotlin.math.abs(tenths % 10)}"
+}
+
+/** Spielwerte groß: Wert oben, Bezeichnung klein darunter; gleich breite Kacheln. */
+@Composable
+private fun HistoryTileGrid(tiles: List<Pair<String, String>>, columns: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        tiles.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                row.forEach { (label, value) ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                            Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

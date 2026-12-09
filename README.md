@@ -7,7 +7,7 @@ Statistik-App für Handball-Mannschaften, gebaut mit **Kotlin Multiplatform** un
 ## Funktionen
 
 - **Spiel live erfassen:** 7 Spieler auf dem Feld und Bank nebeneinander, Auswechseln mit zwei Tipps, Spieluhr mit 2-Minuten-Strafen, Torverlauf, Spielprotokoll. Die Regel *6 Feldspieler + 1 Torwart oder 7 Feldspieler* wird geprüft.
-- **Statistiken:** Quoten pro Spiel und Saison, Plus/Minus, Einsatzzeit, Performance-Index, Positionsvergleich, Ranking, Radar-Diagramm, Excel-Export.
+- **Statistiken:** Quoten pro Spiel und Saison, Plus/Minus, Einsatzzeit, Handball Performance Index (HPI), Positionsvergleich, Ranking, Radar-Diagramm, Excel-Export.
 - **Start-7-Empfehlung** aus Saisonleistung und aktueller Form, mit Begründung und Tausch gegen den Zweitplatzierten.
 - **Liga:** Saisons, Gegner, Ligatabelle (2-Punkte-Regel) auch für Spiele zweier Gegner.
 - **Konten und Rollen:** Anmeldung über Supabase. *Spieler* lesen nur, *Trainer* und *Admins* bearbeiten, Admins verwalten außerdem Benutzer.

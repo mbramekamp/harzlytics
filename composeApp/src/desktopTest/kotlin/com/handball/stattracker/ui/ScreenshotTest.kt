@@ -143,6 +143,19 @@ class ScreenshotTest {
         role = UserRole.SPIELER, playerId = 4, ownPlayerId = 4
     )
 
+    /** Lange Seite, damit die Spielhistorie (HPI-Kacheln) mit drauf ist. */
+    @Test
+    fun mobileProfileHistory() {
+        render(
+            "profil-historie-mobil", 360, 2400, 2f, dark = false, screen = MainNavScreen.PROFILE,
+            role = UserRole.SPIELER, playerId = 4, ownPlayerId = 4
+        )
+        render(
+            "profil-historie-torhueter-mobil", 360, 2400, 2f, dark = true, screen = MainNavScreen.PROFILE,
+            role = UserRole.SPIELER, playerId = 1, ownPlayerId = 1
+        )
+    }
+
     /** Schmales Handy (320 dp): fünf Tabs mit Trikotnummer-Symbol, nichts klebt am Rand. */
     @Test
     fun mobileNarrowPlayerNav() = render(

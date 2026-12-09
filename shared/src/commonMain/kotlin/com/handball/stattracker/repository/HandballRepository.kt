@@ -1888,6 +1888,7 @@ class HandballRepository(
         state: DatabaseSnapshot = _snapshot.value
     ): List<PlayerGameHistoryEntry> {
         val pGames = state.playerGames.filter { it.playerId == playerId }
+        val role = state.players.find { it.playerId == playerId }?.role
         return pGames.mapNotNull { pg ->
             val game = state.games.find { it.gameId == pg.gameId } ?: return@mapNotNull null
             if (seasonScope != null && !seasonScope.includes(game)) return@mapNotNull null
@@ -1927,7 +1928,10 @@ class HandballRepository(
                 fieldStats = fieldStats,
                 keeperStats = keeperStats,
                 coachTimeouts = timeouts
-            )
+            ).let { entry ->
+                if (role == null || role == PlayerRole.COACH) entry
+                else entry.copy(performanceScore = computeSingleGamePerformanceScore(role, entry))
+            }
         }.sortedByDescending { it.game.gameDate }
     }
 

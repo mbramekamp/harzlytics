@@ -36,7 +36,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private enum class PerformanceGraphMetric(val label: String, val forGoalkeeper: Boolean?) {
-    PERFORMANCE_INDEX("Performance-Index", null),
+    PERFORMANCE_INDEX("HPI", null),
     PLUS_MINUS_AND_TIME("Plus/Minus & Einsatzzeit", null),
     GOALS_AND_SHOTS("Tore & Würfe", false),
     SHOT_ACCURACY("Wurfquote (%)", false),
@@ -199,7 +199,7 @@ private fun PerformanceSummaryHeroCard(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Performance-Index",
+                            text = "HPI",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -281,7 +281,7 @@ private fun PerformanceSummaryHeroCard(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Performance-Index",
+                            text = "HPI",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -544,7 +544,7 @@ private fun GameProgressionChartCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val primaryLegend = when (selectedMetric) {
-                        PerformanceGraphMetric.PERFORMANCE_INDEX -> "Performance-Index"
+                        PerformanceGraphMetric.PERFORMANCE_INDEX -> "HPI"
                         PerformanceGraphMetric.PLUS_MINUS_AND_TIME -> "Plus/Minus (+/-)"
                         PerformanceGraphMetric.GOALS_AND_SHOTS -> "Tore"
                         PerformanceGraphMetric.SHOT_ACCURACY -> "Wurfquote %"
@@ -1235,7 +1235,7 @@ fun CoachPlayerRankingDashboard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Index: ${formatOneDecimal(topForPos.performanceScore)} Pkt • +/- ${topForPos.stats.plusMinusFormatted}",
+                                        text = "HPI: ${formatOneDecimal(topForPos.performanceScore)} Pkt • +/- ${topForPos.stats.plusMinusFormatted}",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.tertiary,
                                         fontWeight = FontWeight.Bold
@@ -1436,7 +1436,7 @@ fun TrainerPlayerRankingSection(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "Index",
+                                    text = "HPI",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
