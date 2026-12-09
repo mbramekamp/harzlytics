@@ -94,6 +94,7 @@ fun HandballApp(webAddress: String? = null) {
                         email = state.session.email,
                         offline = state.offline,
                         onRequestClaim = { playerId -> auth.requestPlayerClaim(playerId) },
+                        onChangePassword = { current, new -> auth.changePassword(current, new) },
                         adminRepository = adminRepository,
                         onRefreshAccount = { auth.reloadProfile() },
                         onSignOut = { scope.launch { auth.signOut() } }
@@ -117,6 +118,7 @@ internal fun MainAppContent(
     onSignOut: () -> Unit,
     /** Lädt das Profil neu (z. B. nach Freigabe/Verknüpfung durch einen Admin). */
     onRefreshAccount: suspend () -> Unit = {},
+    onChangePassword: (suspend (String, String) -> AuthActionResult)? = null,
     initialScreen: MainNavScreen = MainNavScreen.HOME_DASHBOARD,
     initialGameId: Int? = null,
     initialPlayerId: Int? = null
@@ -344,6 +346,7 @@ internal fun MainAppContent(
                     offline = offline,
                     players = snapshot.players,
                     onRequestClaim = onRequestClaim,
+                    onChangePassword = onChangePassword,
                     onSignOut = { showAccount = false; onSignOut() },
                     darkTheme = darkTheme,
                     onToggleDarkTheme = onToggleDarkTheme,

@@ -303,4 +303,29 @@ class AuthRepositoryTest {
         auth.start(AuthLink.Code("email", "alt"))
         assertTrue(assertIs<AuthState.SignedOut>(auth.state.value).message!!.contains("abgelaufen"))
     }
+
+    @Test
+    fun changePasswordChecksTheCurrentPasswordFirst() = runBlocking<Unit> {
+        val api = FakeAuthApi(); val store = MemoryStore()
+        val auth = repo(api, store)
+        auth.signIn("coach@club.de", "Richtig123")
+
+        val wrong = assertIs<AuthActionResult.Error>(auth.changePassword("Falsch123", "Neues123"))
+        assertEquals("Das bisherige Passwort ist falsch.", wrong.message)
+        assertIs<AuthActionResult.Error>(auth.changePassword("Richtig123", "kurz"))
+        assertIs<AuthActionResult.Error>(auth.changePassword("Richtig123", "Richtig123"))
+        assertNull(api.newPassword)
+
+        assertEquals(AuthActionResult.Success, auth.changePassword("Richtig123", "Neues123"))
+        assertEquals("Neues123", api.newPassword)
+        assertIs<AuthState.SignedIn>(auth.state.value)
+        assertEquals("access-login", store.session?.accessToken)
+    }
+
+    @Test
+    fun changePasswordNeedsASession() = runBlocking<Unit> {
+        val auth = repo(FakeAuthApi(), MemoryStore())
+        auth.restore()
+        assertIs<AuthActionResult.Error>(auth.changePassword("Richtig123", "Neues123"))
+    }
 }

@@ -189,6 +189,32 @@ class AuthRepository(
         }
     }
 
+    /**
+     * Passwort im angemeldeten Zustand ändern. Das bisherige Passwort wird per Anmeldung geprüft;
+     * die frische Session erfüllt auch Supabases "Secure password change" (kürzliche Anmeldung).
+     */
+    suspend fun changePassword(currentPassword: String, newPassword: String): AuthActionResult {
+        val api = api ?: return notConfigured()
+        val session = currentSession() ?: return AuthActionResult.Error("Nicht angemeldet.")
+        if (currentPassword.isEmpty()) return AuthActionResult.Error("Bitte gib dein bisheriges Passwort ein.")
+        validatePassword(newPassword)?.let { return AuthActionResult.Error(it) }
+        if (newPassword == currentPassword) {
+            return AuthActionResult.Error("Das neue Passwort muss sich vom bisherigen unterscheiden.")
+        }
+        return guarded {
+            val tokens = try {
+                api.signIn(session.email, currentPassword)
+            } catch (e: AuthRejectedException) {
+                val wrong = e.message == WRONG_CREDENTIALS_MESSAGE
+                return@guarded AuthActionResult.Error(if (wrong) "Das bisherige Passwort ist falsch." else e.message ?: "Fehlgeschlagen.")
+            }
+            val fresh = session.withTokens(tokens)
+            api.updatePassword(fresh.accessToken, newPassword)
+            publish(fresh, api.fetchProfile(fresh.accessToken, fresh.userId))
+            AuthActionResult.Success
+        }
+    }
+
     private suspend fun restoreWithMessage(message: String) {
         restore()
         if (_state.value is AuthState.SignedOut) _state.value = AuthState.SignedOut(message)
@@ -326,6 +352,7 @@ class AuthRepository(
 
     companion object {
         private const val REFRESH_MARGIN_SECONDS = 60L
+        private const val WRONG_CREDENTIALS_MESSAGE = "E-Mail oder Passwort ist falsch."
 
         /** Prüft die Registrierungsfelder; null = gültig, sonst Fehlermeldung. */
         fun validateRegistration(email: String, password: String, fullName: String): String? = when {

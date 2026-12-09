@@ -47,6 +47,7 @@ fun AccountDialog(
     offline: Boolean,
     players: List<Player>,
     onRequestClaim: suspend (Int?) -> AuthActionResult,
+    onChangePassword: (suspend (String, String) -> AuthActionResult)? = null,
     onSignOut: () -> Unit,
     darkTheme: Boolean,
     onToggleDarkTheme: () -> Unit,
@@ -60,6 +61,7 @@ fun AccountDialog(
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
+    var changingPassword by remember { mutableStateOf(false) }
 
     fun nameOf(playerId: Int?): String? = players.find { it.playerId == playerId }
         ?.let { "${it.firstName} ${it.lastName}".trim() }
@@ -136,6 +138,9 @@ fun AccountDialog(
                 if (onOpenAdmin != null) {
                     FilledTonalButton(enabled = !offline, onClick = onOpenAdmin) { Text("Benutzer verwalten") }
                 }
+                if (onChangePassword != null) {
+                    TextButton(enabled = !offline, onClick = { changingPassword = true }) { Text("Passwort ändern") }
+                }
             }
         },
         confirmButton = {
@@ -147,4 +152,12 @@ fun AccountDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Schließen") } }
     )
+
+    if (changingPassword && onChangePassword != null) {
+        ChangePasswordDialog(
+            onSubmit = onChangePassword,
+            onDone = { changingPassword = false; message = "Passwort geändert." },
+            onDismiss = { changingPassword = false }
+        )
+    }
 }

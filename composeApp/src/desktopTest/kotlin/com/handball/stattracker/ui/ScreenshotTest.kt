@@ -268,10 +268,20 @@ class ScreenshotTest {
                     profile = profile, email = profile.email, offline = false,
                     players = repo.snapshot.value.players,
                     onRequestClaim = { AuthActionResult.Success },
+                    onChangePassword = { _, _ -> AuthActionResult.Success },
                     onSignOut = {}, darkTheme = false, onToggleDarkTheme = {},
                     onOpenClub = {}, onOpenAdmin = {}, onDismiss = {}
                 )
             }
+        }
+    }
+
+    @Test
+    fun changePasswordDialog() {
+        renderDialog("dialog-passwort-aendern", 390, 560) {
+            com.handball.stattracker.ui.screens.ChangePasswordDialog(
+                onSubmit = { _, _ -> AuthActionResult.Success }, onDone = {}, onDismiss = {}
+            )
         }
     }
 

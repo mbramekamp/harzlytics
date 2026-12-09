@@ -47,7 +47,9 @@ import kotlinx.coroutines.delay
  *   - Torfolge-Graph (0'–60') sowie chronologisches Spielprotokoll (Wechsel, Tore, Paraden, Strafen, Auszeiten)
  * - Tab 2 (Trainer & Auszeiten):
  *   - Trainerbank, Team-Timeouts (TTO) und Bank-Strafen
- * - Tab 3 (nur im Bearbeitungsmodus):
+ * - Tab 3 (Statistik):
+ *   - Mannschaftswerte des Spiels (Wurf-, Fang- und 7m-Quoten, Techn. Fehler, 2 Minuten)
+ * - Tab 4 (nur im Bearbeitungsmodus):
  *   - Spieltagskader nominieren (PLAYER_GAME)
  */
 @Composable
@@ -116,7 +118,7 @@ internal fun GameInteractiveDashboard(
             substitutionPlayerId = null
             showFreeSlotPicker = false
             showMoreSheet = false
-            if (activeTab == 3) activeTab = 0
+            if (activeTab == 4) activeTab = 0
         }
     }
 
@@ -254,7 +256,7 @@ internal fun GameInteractiveDashboard(
                 }
             } else {
                 // 2. Tab-Auswahl
-                val maxTabIdx = if (isEditMode) 3 else 2
+                val maxTabIdx = if (isEditMode) 4 else 3
                 if (!mobileStyle) {
                     SecondaryTabRow(selectedTabIndex = activeTab.coerceIn(0, maxTabIdx)) {
                         Tab(
@@ -272,10 +274,15 @@ internal fun GameInteractiveDashboard(
                             onClick = { activeTab = 2 },
                             text = { Text("Staff (${coachParticipants.size})") }
                         )
+                        Tab(
+                            selected = activeTab == 3,
+                            onClick = { activeTab = 3 },
+                            text = { Text("Statistik") }
+                        )
                         if (isEditMode) {
                             Tab(
-                                selected = activeTab == 3,
-                                onClick = { activeTab = 3 },
+                                selected = activeTab == 4,
+                                onClick = { activeTab = 4 },
                                 text = { Text("Aufgebot") }
                             )
                         }
@@ -300,10 +307,15 @@ internal fun GameInteractiveDashboard(
                             onClick = { activeTab = 2 },
                             text = { Text("Staff (${coachParticipants.size})") }
                         )
+                        Tab(
+                            selected = activeTab == 3,
+                            onClick = { activeTab = 3 },
+                            text = { Text("Statistik") }
+                        )
                         if (isEditMode) {
                             Tab(
-                                selected = activeTab == 3,
-                                onClick = { activeTab = 3 },
+                                selected = activeTab == 4,
+                                onClick = { activeTab = 4 },
                                 text = { Text("Aufgebot") }
                             )
                         }
@@ -358,7 +370,7 @@ internal fun GameInteractiveDashboard(
                             onEnterEditAndManageSquad = {
                                 if (canEdit) {
                                     isEditMode = true
-                                    activeTab = 3
+                                    activeTab = 4
                                 }
                             }
                         )
@@ -382,7 +394,7 @@ internal fun GameInteractiveDashboard(
                                 onEnterEditAndManageSquad = {
                                     if (canEdit) {
                                         isEditMode = true
-                                        activeTab = 3
+                                        activeTab = 4
                                     }
                                 }
                             )
@@ -405,7 +417,9 @@ internal fun GameInteractiveDashboard(
                         }
                     }
 
-                    3 -> {
+                    3 -> GameSummarySection(snapshot = snapshot, gameId = game.gameId, isWide = isWideScreen && !isEditMode)
+
+                    4 -> {
                         SquadNominationTabSection(
                             repository = repository,
                             snapshot = snapshot,
