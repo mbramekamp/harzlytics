@@ -26,20 +26,39 @@
 <body>
   <div id="splash"><img src="./icons/icon-192.png" alt="Harzlytics"><p id="splash-text" hidden></p></div>
   <script>
-    // Ältere Browser können Kotlin/Wasm (WebAssembly mit Garbage Collection) nicht ausführen
-    function showUnsupported() {
+    function showMessage(text) {
       var t = document.getElementById('splash-text');
-      t.textContent = 'Dieser Browser ist zu alt für Harzlytics. Bitte Chrome oder Safari aktualisieren.';
+      if (!t) return; // App läuft schon (Compose hat den Ladebildschirm ersetzt)
+      t.textContent = text;
       t.hidden = false;
     }
-    window.addEventListener('unhandledrejection', function (e) {
-      if (e.reason instanceof WebAssembly.CompileError || e.reason instanceof WebAssembly.LinkError) showUnsupported();
-    });
-    if (!('WebAssembly' in window)) showUnsupported();
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+    // Kotlin/Wasm braucht WebAssembly mit Garbage Collection und Exception-Handling (Safari ab iOS 18.2,
+    // Chrome ab 119). Ältere Browser scheitern sonst ohne Meldung im Lader, deshalb vorher mit einem
+    // Mini-Modul prüfen (ein Struct-Typ und ein Exception-Tag) und die App gar nicht erst laden.
+    function supportsApp() {
+      try {
+        return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([
+          0, 97, 115, 109, 1, 0, 0, 0,           // Kopf: \0asm, Version 1
+          1, 6, 2, 0x5f, 0, 0x60, 0, 0,           // Typen: leeres Struct (GC), Funktion () -> ()
+          13, 3, 1, 0, 1                          // Tag mit Typ 1 (Exception-Handling)
+        ]));
+      } catch (e) {
+        return false;
+      }
+    }
+    if (supportsApp()) {
+      // Scheitert der Start trotzdem, statt endlos nur das Logo einen Hinweis zeigen
+      window.addEventListener('error', function () { showMessage('Harzlytics konnte nicht starten. Bitte die Seite neu laden.'); });
+      window.addEventListener('unhandledrejection', function () { showMessage('Harzlytics konnte nicht starten. Bitte die Seite neu laden.'); });
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+      }
+      var app = document.createElement('script');
+      app.src = './composeApp.js';
+      document.body.appendChild(app);
+    } else {
+      showMessage('Dieser Browser ist zu alt für Harzlytics. Bitte das Gerät aktualisieren (iPhone: mindestens iOS 18.2).');
     }
   </script>
-  <script src="./composeApp.js"></script>
 </body>
 </html>
