@@ -110,7 +110,9 @@ data class PlayerGame(
      * Wechselpaar Angriff/Abwehr: [PlayerGame.playerGameId] des Partners (gegenseitig gesetzt).
      * Der Partner auf der Bank erscheint in der Feldansicht und darf Statistik bekommen.
      */
-    val swapPartnerPlayerGameId: Int? = null
+    val swapPartnerPlayerGameId: Int? = null,
+    /** Davon 2-Minuten-Strafen in der 1. Halbzeit; null = ältere Werte ohne Aufteilung. */
+    val twoMinuteSuspensionsFirstHalf: Int? = null
 ) {
     val isDisqualified: Boolean
         get() = redCard || blueCard || twoMinuteSuspensions >= 3
@@ -192,7 +194,9 @@ data class FieldPlayerGameStats(
     /** Alle Fehler (Technische Fehler + Passfehler); Grundlage für Index, Rankings und Profil. */
     val technicalMistakes: Int = 0,
     /** Davon Passfehler (≤ [technicalMistakes]); ältere Spiele ohne Aufschlüsselung haben 0. */
-    val passMistakes: Int = 0
+    val passMistakes: Int = 0,
+    /** Davon in der 1. Halbzeit; null = ältere Werte ohne Aufteilung. */
+    val firstHalf: FieldFirstHalf? = null
 ) {
     /** Technische Fehler ohne die Passfehler. */
     val nonPassMistakes: Int
@@ -208,7 +212,9 @@ data class GoalKeeperGameStats(
     val penaltiesSaved: Int = 0,
     val penaltiesConceded: Int = 0,
     val sucessfulFastBreakPasses: Int = 0,
-    val attemptedFastBreakPasses: Int = 0
+    val attemptedFastBreakPasses: Int = 0,
+    /** Davon in der 1. Halbzeit; null = ältere Werte ohne Aufteilung. */
+    val firstHalf: KeeperFirstHalf? = null
 )
 
 @Serializable

@@ -12,7 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.handball.stattracker.repository.DemoDataSeed
+import com.handball.stattracker.model.FieldFirstHalf
 import com.handball.stattracker.model.FieldPlayerGameStats
+import com.handball.stattracker.model.GameHalf
+import com.handball.stattracker.model.KeeperFirstHalf
 import com.handball.stattracker.ui.screens.FaultTypePicker
 import com.handball.stattracker.ui.screens.GameSummarySection
 import com.handball.stattracker.ui.theme.HandballTheme
@@ -54,6 +57,34 @@ class GameSummaryScreenshotTest {
     fun desktop() {
         shot("spiel-statistik-desktop-hell", 900, 300, dark = false) { GameSummarySection(snapshot, 1, isWide = true) }
         shot("spiel-statistik-desktop-dunkel", 900, 300, dark = true) { GameSummarySection(snapshot, 1, isWide = true) }
+    }
+
+    /** Demo-Spiel 1 mit Halbzeit-Aufteilung (rund die Hälfte jedes Werts). */
+    private val halfSnapshot = snapshot.copy(
+        playerGames = snapshot.playerGames.map { it.copy(twoMinuteSuspensionsFirstHalf = it.twoMinuteSuspensions / 2) },
+        fieldPlayerStats = snapshot.fieldPlayerStats.map {
+            it.copy(
+                firstHalf = FieldFirstHalf(
+                    goals = it.goalsScored / 2,
+                    missedShots = (it.goalesAttempted - it.goalsScored) / 2,
+                    penaltiesScored = it.penaltiesScored / 2,
+                    nonPassMistakes = it.nonPassMistakes / 2
+                )
+            )
+        },
+        goalKeeperStats = snapshot.goalKeeperStats.map {
+            it.copy(firstHalf = KeeperFirstHalf(it.saves / 2, it.goalesConceded / 2, it.penaltiesSaved / 2, it.penaltiesConceded / 2))
+        }
+    )
+
+    @Test
+    fun halves() {
+        shot("spiel-statistik-halbzeit-mobil-hell", 360, 480, dark = false) {
+            GameSummarySection(halfSnapshot, 1, isWide = false, initialHalf = GameHalf.FIRST)
+        }
+        shot("spiel-statistik-halbzeit-desktop-dunkel", 900, 340, dark = true) {
+            GameSummarySection(halfSnapshot, 1, isWide = true, initialHalf = GameHalf.SECOND)
+        }
     }
 
     @Test

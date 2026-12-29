@@ -159,7 +159,7 @@ läuft. Nachdem das Statistik-, Aufstellungs- und Analyse-Kernsystem zunächst o
      - 7m Feldspieler: verwandelt / geworfen und %; 7m Torhüter: gehalten / (gehalten + Gegentore 7m) und %.
      - Prozent als ganze Zahl, bei 0 Versuchen „–“ statt 0 %. Hinweis: Gegentore ohne TW (7+0) sind keinem Torhüter zugeordnet → Quote nur aus TW-Werten, nicht aus dem Spielstand.
    - **UI:** neuer Tab **„Statistik“** in `GameDashboard.kt` (Desktop `SecondaryTabRow` und mobil `ScrollableTabRow`; Tab-Indizes beachten, `Aufgebot` bleibt letzter Tab im Bearbeiten), Inhalt in neuer Datei `ui/screens/GameSummarySection.kt`: Kacheln im Stil von `ProfileStatGrid` („eine Kachel = ein Wert“, Paar groß + % darunter), mobil 2 Spalten, Desktop 4. Farben nur mit Bedeutung (Zahlen in Textfarbe).
-   - **Später (nicht Teil dieses Punkts):** Werte je Halbzeit trennen. Geht heute nicht, weil Feldspieler-Aktionen ohne Spielzeit gespeichert werden (nur Tore/Fehlwürfe/Paraden stehen im `GAME_LOG`); bräuchte einen Log-Eintrag je Aktion.
+   - **Werte je Halbzeit:** umgesetzt, siehe Punkt 7.
    - **Tests:** `GameSummaryTest` (Quoten, 0 Versuche, mehrere TW, 7m getrennt) + Screenshot `spiel-statistik-*` (mobil/desktop, hell/dunkel).
 6. [x] **Spielhistorie im Profil überarbeiten (mobile Web-App)** *(umgesetzt 2026-12-09)*:
    - **Stand:** Beschriftung **„HPI“** (Handball Performance Index, Entscheidung des Nutzers) jetzt überall statt „Performance-Index“/„Index“. `PlayerGameHistoryEntry.performanceScore` (in `getPlayerGameHistory`, Test `ProfileHistoryTest`: gleich dem Graph-Punkt; Staff 0). `PlayerGameHistoryCard` in `RosterScreen.kt` ist eine Variante: Kopf Gegner + S/U/N + Ergebnis, darunter Datum (Saison nur bei „Gesamt“), kein Ort mehr; Kacheln (`HistoryTileGrid`, mobil 3 Spalten, breit 6): Feldspieler HPI, Tore/Würfe, 7m, Assists, +/-, Spielzeit; TW HPI, Paraden · %, Gegentore, 7m gehalten, +/-, Spielzeit; Werte > 0 (Steals, Blocks, Techn. Fehler, 7m herausgeholt, 2 Min, Gegenstoßpässe) klein darunter. Screenshots `profil-historie-mobil`, `profil-historie-torhueter-mobil`. Die echte PWA bei 360/390 dp wurde nicht per Playwright geprüft.
@@ -169,6 +169,12 @@ läuft. Nachdem das Statistik-, Aufstellungs- und Analyse-Kernsystem zunächst o
    - **Logik:** `PlayerGameHistoryEntry` bekommt `performanceScore: Double` (berechnet in `getPlayerGameHistory` über `computeSingleGamePerformanceScore`, die gleiche Zahl wie im Performance-Tab-Graph) → kein Rechnen in der UI. Test, dass der Wert dem Graph-Punkt entspricht.
    - **Offen mit dem Nutzer:** Beschriftung „HPI“ (Begriff des Nutzers) oder „Index“; im Performance-Tab heißt es bisher „Performance-Index“ → einheitlich machen.
    - **Prüfen:** Screenshot `mobil-hell-spieler-profil` (bis zur Historie scrollen bzw. eigener Screenshot `profil-historie-mobil`) und echte PWA per Playwright bei 360/390 dp Breite.
+7. [x] **Halbzeit-Filter im Spiel-Tab „Statistik“** *(umgesetzt 2026-12-29)*:
+   - **Bedienung:** Chips „Gesamt | 1. Halbzeit | 2. Halbzeit“ in `GameSummarySection.kt`, Vorauswahl „Gesamt“. Spiele mit älteren Werten ohne Aufteilung zeigen keine Chips (`hasHalfStats`).
+   - **Daten:** `model/HalfStats.kt`; gespeichert wird nur der Anteil der 1. Halbzeit (`firstHalf` an Feldspieler-/TW-Werten, `twoMinuteSuspensionsFirstHalf` an `PlayerGame`; `null` = ohne Aufteilung), 2. Halbzeit = Gesamt − Anteil. Das Spielprotokoll ist dafür keine Quelle (Techn. Fehler und Korrekturen fehlen dort). Neue Zähler, die je Halbzeit gebraucht werden, dort ergänzen.
+   - **Regel:** bis einschließlich 30:00 = 1. Halbzeit. Eine Korrektur in der 2. Halbzeit trifft zuerst deren Werte. Die Spieluhr hält bei 30:00 und 60:00 an (`isPeriodEnd`).
+   - **Sync:** läuft über das JSON-Payload, keine Änderung an `supabase_schema.sql`; die gespiegelten Tabellen enthalten die Aufteilung nicht. Geräte mit alter App-Version verwerfen die Felder beim Sync.
+   - **Tests:** `HalfStatsTest`, Screenshots `spiel-statistik-halbzeit-*`.
 
 ---
 
@@ -219,6 +225,7 @@ läuft. Nachdem das Statistik-, Aufstellungs- und Analyse-Kernsystem zunächst o
 `AnimatedContent` zwischen den Haupt-Tabs (Überblenden + kurzes Schieben in Tab-Richtung), Liste → Detail (Kader, Spiel) nach vorn/zurück schieben, gleitender Indikator in der unteren Navigation, weiches Überblenden bei Hell/Dunkel (`animateColorAsState`), Dialoge blenden ein/skalieren, Zahlen (Spielstand) zählen kurz hoch. Auf dem Altgerät leicht halten (kurze Dauer, nur Verschieben/Überblenden, keine Layout-Animationen in `SeasonScreen`). Standbilder können Bewegung nicht prüfen: der Nutzer testet auf dem Handy. Die Navigation ist bisher ein `when(currentScreen)` in `MainContentRouter` (`HandballApp.kt`).
 
 ### 6.4 Auf dem Gerät des Nutzers zu prüfen (hier nicht ausführbar)
+- **Halbzeit-Filter:** Uhr bis 30:00 laufen lassen (hält an), Werte in beiden Halbzeiten erfassen, im Tab „Statistik“ filtern; vorher alle Geräte aktualisieren.
 - **Safari 27.2** (2026-12-18): Web-App auf dem iPad mit iPadOS 27.2 öffnen (zuerst im privaten Tab, dann vom Startbildschirm: kurz offen lassen, schließen, neu öffnen); die Anmeldung muss erscheinen statt der weißen Seite.
 - **Passwort ändern** (2026-12-09): angemeldet im Konto-Dialog „Passwort ändern“, falsches bisheriges Passwort testen, danach mit dem neuen anmelden.
 - **Mail-Links mit echtem Supabase** (2026-12-06): Site URL/Redirect URLs wie in §5 eintragen; Registrierung → Bestätigungslink und „Passwort vergessen“ → neues Passwort einmal echt durchspielen.

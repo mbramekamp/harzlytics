@@ -1369,6 +1369,9 @@ class HandballRepository(
                 if (item.playerGameId == playerGameId) {
                     item.copy(
                         twoMinuteSuspensions = clampedTwoMin,
+                        twoMinuteSuspensionsFirstHalf = item.knownFirstHalfSuspensions()?.let {
+                            firstHalfShare(it, item.twoMinuteSuspensions, clampedTwoMin, game.elapsedSeconds)
+                        },
                         yellowCard = yellowCard,
                         redCard = redCard,
                         blueCard = blueCard,
@@ -1473,7 +1476,7 @@ class HandballRepository(
                 blocks = rawUpdated.blocks.coerceAtLeast(0),
                 technicalMistakes = rawUpdated.technicalMistakes.coerceAtLeast(0),
                 passMistakes = rawUpdated.passMistakes.coerceIn(0, rawUpdated.technicalMistakes.coerceAtLeast(0))
-            )
+            ).withFirstHalfFrom(currentStats, game?.elapsedSeconds ?: 0)
             val goalDelta = updated.goalsScored - currentStats.goalsScored
             val penGoalDelta = updated.penaltiesScored - currentStats.penaltiesScored
             val shotDelta = updated.goalesAttempted - currentStats.goalesAttempted
@@ -1584,7 +1587,7 @@ class HandballRepository(
                     rawUpdated.attemptedFastBreakPasses.coerceAtLeast(0),
                     rawUpdated.sucessfulFastBreakPasses.coerceAtLeast(0)
                 )
-            )
+            ).withFirstHalfFrom(currentStats, game?.elapsedSeconds ?: 0)
             val concededDelta = updated.goalesConceded - currentStats.goalesConceded
             val savesDelta = updated.saves - currentStats.saves
             val penSavedDelta = updated.penaltiesSaved - currentStats.penaltiesSaved

@@ -100,16 +100,23 @@ internal fun GameInteractiveDashboard(
         lastActionText = confirmation
     }
 
-    // Live-Spieluhr-Ticker (läuft im Sekundentakt, solange aktiv und < 60:00)
+    // Uhr stellen; auf Halbzeit oder Spielende gestellt bleibt sie stehen
+    fun setClock(targetSeconds: Int) {
+        if (isPeriodEnd(targetSeconds)) isClockRunning = false
+        repository.setGameClockSeconds(game.gameId, targetSeconds)
+    }
+
+    // Live-Spieluhr-Ticker (läuft im Sekundentakt, hält bei 30:00 und 60:00 an)
     LaunchedEffect(isClockRunning, game.gameId) {
         while (isClockRunning) {
             delay(1000L)
             val current = repository.snapshot.value.games.find { it.gameId == game.gameId }
-            if (current == null || current.elapsedSeconds >= 3600) {
+            if (current == null || current.elapsedSeconds >= GAME_SECONDS) {
                 isClockRunning = false
                 break
             }
             repository.advanceGameClock(game.gameId, 1)
+            if (isPeriodEnd(current.elapsedSeconds + 1)) isClockRunning = false
         }
     }
 
@@ -221,7 +228,7 @@ internal fun GameInteractiveDashboard(
                 onToggleEditMode = { if (canEdit) isEditMode = !isEditMode },
                 onToggleClockRunning = { isClockRunning = !isClockRunning },
                 onAdjustClock = { deltaSec -> repository.advanceGameClock(game.gameId, deltaSec) },
-                onSetClock = { targetSec -> repository.setGameClockSeconds(game.gameId, targetSec) },
+                onSetClock = ::setClock,
                 onToggleAutoSync = { autoSyncScore = it },
                 onOpenDirectScoreDialog = { showDirectScoreDialog = true }
             ) else ScoreboardAndMatchClockCard(
@@ -238,7 +245,7 @@ internal fun GameInteractiveDashboard(
                 onToggleEditMode = { if (canEdit) isEditMode = !isEditMode },
                 onToggleClockRunning = { isClockRunning = !isClockRunning },
                 onAdjustClock = { deltaSec -> repository.advanceGameClock(game.gameId, deltaSec) },
-                onSetClock = { targetSec -> repository.setGameClockSeconds(game.gameId, targetSec) },
+                onSetClock = ::setClock,
                 onToggleAutoSync = { autoSyncScore = it },
                 onOpenDirectScoreDialog = { showDirectScoreDialog = true },
                 onApplyStartingSeven = {
